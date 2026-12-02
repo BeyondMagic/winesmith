@@ -30,7 +30,7 @@ icon: lucide/network
 
 ## Requirements and Restrictions
 
-- **Tech Stack and Runtime:** Rust (Edition 2024 / stable toolchain), compiled to a single static binary (`clap` for CLI parsing, `serde` + `toml` for manifests/lockfiles, `minijinja` for templates, `reqwest` + `sha2` for verified downloads, `fs2` or OS advisory locks for prefix safety, `tar`/`xz2`/`zip` for archive extraction).
+- **Tech Stack and Runtime:** Synchronous Rust (Edition 2024 / stable toolchain) compiled to a single static binary (`clap` for CLI parsing, `serde` + `toml` for manifests and lockfiles, `minijinja` for templates, `thiserror` + `miette` for typed source-span diagnostics, `ureq` with pure-Rust `rustls` and `sha2` for verified downloads, OS advisory file locks for prefix safety, and pure-Rust `tar`/`zip`/`flate2`/`lzma` extractors for clean static `musl` builds).
 - **Directory Layout:** Idiomatic Cargo layout under `src/`, with tests split across `src/` / `tests/unit/`, `tests/integration/`, and `tests/e2e/`.
 - **XDG Directory Boundaries:**
   - User config: `$XDG_CONFIG_HOME/winesmith/config.toml`
@@ -57,6 +57,7 @@ winesmith/
 ├── src/
 │   ├── main.rs                  # Entrypoint, exit code mapping, logging setup
 │   ├── lib.rs                   # Library root exposing modules for integration tests
+│   ├── error.rs                 # Typed WinesmithError, miette spans, and exit codes
 │   ├── cli.rs                   # clap CLI definitions (manifest, ad-hoc, hidden __complete)
 │   ├── config/
 │   │   ├── mod.rs               # Layered config loader (defaults -> user -> project -> local -> env -> cli)
