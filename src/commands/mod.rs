@@ -1,0 +1,136 @@
+use serde::Serialize;
+
+use crate::cli::{Cli, Command, ConfigArgs, TasksArgs};
+use crate::config::{CliOverrides, LoadOptions, load};
+use crate::error::{Result, WinesmithError};
+
+/// Dispatches the parsed CLI command to its handler.
+pub fn dispatch(cli: Cli) -> Result<()> {
+    match cli.command {
+        Command::Config(args) => run_config(cli.manifest_path, &args),
+        Command::Tasks(args) => run_tasks(cli.manifest_path, &args),
+        Command::Init(_) => unimplemented_phase("init", "Phase 7"),
+        Command::Setup(_) => unimplemented_phase("setup", "Phase 2-5"),
+        Command::Run(_) => unimplemented_phase("run", "Phase 6"),
+        Command::Exec(_) => unimplemented_phase("exec", "Phase 4"),
+        Command::Shell(_) => unimplemented_phase("shell", "Phase 4"),
+        Command::Doctor(_) => unimplemented_phase("doctor", "Phase 7"),
+        Command::Env(_) => unimplemented_phase("env", "Phase 3 & Phase 7"),
+        Command::Runner(_) => unimplemented_phase("runner", "Phase 2 & Phase 7"),
+        Command::Completions(_) => unimplemented_phase("completions", "Phase 7"),
+        Command::Complete(_) => unimplemented_phase("__complete", "Phase 7"),
+    }
+}
+
+fn unimplemented_phase(feature: &str, phase: &str) -> Result<()> {
+    Err(WinesmithError::NotImplemented {
+        feature: feature.to_string(),
+        phase: phase.to_string(),
+    })
+}
+
+fn run_config(manifest_path: Option<std::path::PathBuf>, args: &ConfigArgs) -> Result<()> {
+    let options = LoadOptions::from_process(manifest_path, CliOverrides::from(&args.overrides))?;
+    let resolved = load(&options)?;
+
+    if args.json {
+        let json = serde_json::to_string_pretty(&resolved).map_err(|err| WinesmithError::Io {
+            action: "serializing config JSON".to_string(),
+            path: resolved.manifest_path.clone(),
+            source: std::io::Error::other(err.to_string()),
+        })?;
+        println!("{json}");
+        return Ok(());
+    }
+
+    println!("Project:   {}", resolved.project_name);
+    println!("Manifest:  {}", resolved.manifest_path.display());
+    if let Some(local) = &resolved.local_manifest_path {
+        println!("Local:     {}", local.display());
+    }
+    println!("Lockfile:  {}", resolved.lockfile_path.display());
+    if let Some(target) = &resolved.target {
+        println!("Target:    {target}");
+    }
+    println!(
+        "Windows:   {} ({}, display={}, wineserver_persist={}s)",
+        resolved.windows.version,
+        resolved.windows.arch,
+        resolved.windows.display,
+        resolved.windows.wineserver_persist_secs
+    );
+    let runner_detail = resolved
+        .runner
+        .version
+        .as_deref()
+        .or_else(|| resolved.runner.path.as_deref().and_then(|p| p.to_str()))
+        .unwrap_or("auto");
+    println!("Runner:    {} ({runner_detail})", resolved.runner.kind);
+    println!(
+        "Prefix:    mode={}{}",
+        resolved.prefix.mode,
+        resolved
+            .prefix
+            .name
+            .as_deref()
+            .map_or_else(String::new, |n| format!(", name={n}"))
+    );
+    if !resolved.available_targets.is_empty() {
+        println!("Targets:   {}", resolved.available_targets.join(", "));
+    }
+    Ok(())
+}
+
+#[derive(Debug, Serialize)]
+struct TaskRow {
+    name: String,
+    description: String,
+    depends: Vec<String>,
+    steps: usize,
+    has_guards: bool,
+}
+
+fn run_tasks(manifest_path: Option<std::path::PathBuf>, args: &TasksArgs) -> Result<()> {
+    let cli = CliOverrides {
+        target: args.target.clone(),
+        ..CliOverrides::default()
+    };
+    let options = LoadOptions::from_process(manifest_path, cli)?;
+    let resolved = load(&options)?;
+
+    let rows: Vec<TaskRow> = resolved
+        .tasks
+        .iter()
+        .map(|(name, spec)| TaskRow {
+            name: name.clone(),
+            description: spec.description.clone().unwrap_or_default(),
+            depends: spec.depends.clone(),
+            steps: spec.normalized_steps().len(),
+            has_guards: !spec.forbid_running.is_empty(),
+        })
+        .collect();
+
+    if args.json {
+        let json = serde_json::to_string_pretty(&rows).map_err(|err| WinesmithError::Io {
+            action: "serializing tasks JSON".to_string(),
+            path: resolved.manifest_path.clone(),
+            source: std::io::Error::other(err.to_string()),
+        })?;
+        println!("{json}");
+        return Ok(());
+    }
+
+    if rows.is_empty() {
+        println!("No tasks declared in {}.", resolved.manifest_path.display());
+        return Ok(());
+    }
+
+    for row in &rows {
+        if row.description.is_empty() {
+            println!("{}", row.name);
+        } else {
+            println!("{:<18} {}", row.name, row.description);
+        }
+    }
+    Ok(())
+}

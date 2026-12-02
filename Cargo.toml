@@ -1,0 +1,43 @@
+[package]
+name = "winesmith"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Compile and package Windows 7, 10, and 11 software on Linux inside reproducible Wine and Proton environments without a virtual machine."
+readme = "README.md"
+repository = "https://github.com/BeyondMagic/winesmith"
+homepage = "https://beyondmagic.github.io/winesmith/"
+license = "AGPL-3.0-or-later"
+keywords = ["wine", "proton", "windows", "cross-compile", "cli"]
+categories = ["command-line-utilities", "development-tools::build-utils"]
+
+[dependencies]
+clap = { version = "4", features = ["derive", "env"] }
+directories = "6"
+hex = "0.4"
+miette = { version = "7", features = ["fancy"] }
+minijinja = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+toml = "0.8"
+
+[dev-dependencies]
+assert_cmd = "2"
+predicates = "3"
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+warnings = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+doc_markdown = "allow"
+struct_excessive_bools = "allow"

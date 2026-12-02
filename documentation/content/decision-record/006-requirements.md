@@ -30,14 +30,14 @@ Each category and requirement below is ordered from most important first using t
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
-| 1.1 | Parse `winesmith.toml` project manifest; | Pending |
-| 1.2 | Merge layered config sources in precedence order (defaults, user config, project manifest, `winesmith.local.toml`, `WINESMITH_*` env, CLI overrides); | Pending |
-| 1.3 | Validate manifest schema and emit actionable diagnostics with file location; | Pending |
-| 1.4 | Resolve default `[windows]` settings and named `[targets.<name>]` overrides; | Pending |
-| 1.5 | Render MiniJinja template expressions and `winpath(...)` helpers in variables, paths, and commands; | Pending |
-| 1.6 | Generate and update `winesmith.lock` with exact resolved URLs and SHA-256 digests; | Pending |
-| 1.7 | Enforce exact lockfile resolution and checksums under `--locked` mode; | Pending |
-| 1.8 | Verify inline `sha256` digests declared in manifests or custom recipes; | Pending |
+| 1.1 | Parse `winesmith.toml` project manifest; | Done |
+| 1.2 | Merge layered config sources in precedence order (defaults, user config, project manifest, `winesmith.local.toml`, `WINESMITH_*` env, CLI overrides); | Done |
+| 1.3 | Validate manifest schema and emit actionable diagnostics with file location; | Done |
+| 1.4 | Resolve default `[windows]` settings and named `[targets.<name>]` overrides; | Done |
+| 1.5 | Render MiniJinja template expressions and `winpath(...)` helpers in variables, paths, and commands; | Done |
+| 1.6 | Generate and update `winesmith.lock` with exact resolved URLs and SHA-256 digests; | Done |
+| 1.7 | Enforce exact lockfile resolution and checksums under `--locked` mode; | Done |
+| 1.8 | Verify inline `sha256` digests declared in manifests or custom recipes; | Done |
 
 ### 2. Wine and Proton Runner Provisioning
 
@@ -83,7 +83,7 @@ Each category and requirement below is ordered from most important first using t
 | 4.3 | Enforce headless execution by default (`display = "none"`); | Pending |
 | 4.4 | Wrap execution with `xvfb-run -a` when `display = "xvfb"` is requested; | Pending |
 | 4.5 | Forward host `DISPLAY` and `WAYLAND_DISPLAY` when `display = "host"` or `--gui` is requested; | Pending |
-| 4.6 | Translate Linux paths to Wine `Z:\` or configured drive-letter paths via `winpath(...)`; | Pending |
+| 4.6 | Translate Linux paths to Wine `Z:\` or configured drive-letter paths via `winpath(...)`; | Done |
 | 4.7 | Translate existing local path arguments in `exec` safely without altering Windows `/flag` switches; | Pending |
 | 4.8 | Propagate stdin, stdout, stderr, POSIX signals, and exact Windows process exit codes; | Pending |
 | 4.9 | Maintain optional persistent `wineserver` (`wineserver -p`) to eliminate cold-start latency across multi-step builds; | Pending |
@@ -127,7 +127,7 @@ Each category and requirement below is ordered from most important first using t
 | 7.2 | Support `--json` structured output across all query subcommands (`env list`, `env inspect`, `runner list`, `runner detect`, `tasks`, `config`, `doctor`); | Pending |
 | 7.3 | Scaffold starter `winesmith.toml` templates (`dotnet`, `python`, `packaging`, `minimal`) via `winesmith init`; | Pending |
 | 7.4 | List, inspect, and prune managed prefixes and downloaded runners via `winesmith env` and `winesmith runner`; | Pending |
-| 7.5 | Print effective merged configuration and resolved paths via `winesmith config`; | Pending |
+| 7.5 | Print effective merged configuration and resolved paths via `winesmith config`; | Done |
 | 7.6 | Control diagnostic verbosity via `--verbose`, `--quiet`, and `WINEDEBUG` passthrough; | Pending |
 
 ### 8. Nushell Completions and Structured Shell Integration
@@ -151,7 +151,7 @@ Each category and requirement below is ordered from most important first using t
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
-| 9.1 | Author `LICENSE` (`AGPL-3.0-or-later`) and `COPYING.EXCEPTION` (Compilation Output Exception); | Pending |
+| 9.1 | Author `LICENSE` (`AGPL-3.0-or-later`) and `COPYING.EXCEPTION` (Compilation Output Exception); | Done |
 | 9.2 | Write unit tests covering config layering, path translation, template rendering, lockfile hashing, task DAG resolution, and Nushell script generation; | Pending |
 | 9.3 | Write integration tests verifying Wine prefix creation (`win7`/`win10`/`win11`), headless execution, and toolchain recipes; | Pending |
 | 9.4 | Validate real-world parity by authoring a `winesmith.toml` for `CoopCourier` and running `setup`, `build`, and `test` end-to-end; | Pending |
@@ -170,7 +170,7 @@ Each category and requirement below is ordered from most important first using t
 
 | Phase | Milestone | Dependencies | Status |
 | :--- | :--- | :--- | :--- |
-| Phase 1 | Scaffold Rust crate, `LICENSE`, `COPYING.EXCEPTION`, CLI skeleton, and layered `winesmith.toml` / `winesmith.lock` parser with unit tests | None | Pending |
+| Phase 1 | Scaffold Rust crate, `LICENSE`, `COPYING.EXCEPTION`, CLI skeleton, and layered `winesmith.toml` / `winesmith.lock` parser with unit tests | None | Done |
 | Phase 2 | Implement Runner abstraction (`kron4ek` Wine 10 `staging-amd64-wow64` default, SHA-256 download cache, `system`, `proton` with `libraryfolders.vdf`, `ge-proton`) | Phase 1 | Pending |
 | Phase 3 | Implement Prefix lifecycle (`win7`/`win10`/`win11`, `win64`/`win32`, file locks, Mono/Gecko/crash suppression, `winesmith-state.json`, mounts, symlinks) | Phase 1, Phase 2 | Pending |
 | Phase 4 | Implement Execution engine (per-invocation `.cmd` wrappers, headless/`xvfb`/`host` display, safe path translation, `wineserver` persistence, `exec`, `shell`) | Phase 2, Phase 3 | Pending |

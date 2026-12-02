@@ -12,3 +12,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Authored Decision Records `001` through `012` covering scope, AGPL-3.0 licensing with Compilation Output Exception, writing rules, project naming, quality factors, categorized requirements, architecture, AI policy, CLI UX paradigm, testing strategy, and CI/CD tooling.
 - Authored initial Feature Records (`001` through `004`) covering runner and prefix management, toolchain recipes, hybrid task runner, and Nushell integration.
 - Defined domain terminology in the Zensical project glossary.
+- Completed Phase 1: Rust crate (`Cargo.toml`), `LICENSE` (`AGPL-3.0-or-later`), `COPYING.EXCEPTION`, `miette` source-span diagnostics with typed exit codes, full `clap` CLI skeleton, six-layer `winesmith.toml` / `winesmith.local.toml` loader, `winesmith.lock` SHA-256 engine, MiniJinja + `winpath(...)` renderer, working `config` and `tasks` commands, and 27 unit and black-box CLI tests.

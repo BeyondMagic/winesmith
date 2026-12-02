@@ -1,0 +1,46 @@
+WINESMITH COMPILATION OUTPUT EXCEPTION
+Version 1.0, 2026-12-02
+
+Copyright (C) 2026 João V. Farias (BeyondMagic)
+
+This Compilation Output Exception is an additional permission under section 7
+of the GNU Affero General Public License, version 3 ("AGPLv3"). It applies
+to the `winesmith` software tool and its accompanying source code and
+documentation when distributed with a notice referencing this exception.
+
+1. Definitions
+
+   "Target Project" means any software project, source code, build script,
+   configuration, or asset compiled, tested, packaged, or executed by invoking
+   `winesmith`.
+
+   "Generated Output" means any binary, object file, library, installer,
+   package archive, log output, or other artifact produced by compilers,
+   interpreters, or packagers invoked through `winesmith`.
+
+   "Emitted Auxiliary File" means any machine-generated helper file created
+   by `winesmith` during normal operation, including temporary `.cmd` or
+   `.bat` execution wrappers, prefix metadata files (`winesmith-state.json`),
+   dependency lockfiles (`winesmith.lock`), starter manifests created by
+   `winesmith init`, and shell completion scripts emitted by
+   `winesmith completions`.
+
+2. Grant of Additional Permission
+
+   You have permission to use `winesmith` to compile, test, run, and package
+   any Target Project, and to copy, modify, publish, and distribute the
+   resulting Generated Output and Emitted Auxiliary Files under license terms
+   of your choice, without being bound by the copyleft or network source
+   disclosure obligations of AGPLv3 solely because `winesmith` was used to
+   produce them.
+
+3. Scope and Preservation of AGPLv3 for `winesmith`
+
+   This exception does NOT grant permission to distribute modified or
+   unmodified versions of `winesmith` itself, or to offer a modified version
+   of `winesmith` to users interacting with it remotely through a computer
+   network, under terms other than AGPLv3.
+
+   If you modify `winesmith`, you may extend this exception to your version
+   of `winesmith`, but you are not obligated to do so. If you do not wish to
+   do so, delete this exception statement from your modified version.
