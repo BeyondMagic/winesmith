@@ -45,14 +45,14 @@ Each category and requirement below is ordered from most important first using t
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
-| 2.1 | Resolve default pinned portable Kron4ek Wine 10 stable (`staging-amd64-wow64`) runner when unspecified; | Pending |
-| 2.2 | Download and verify portable runner archives into `$XDG_CACHE_HOME/winesmith/downloads`; | Pending |
-| 2.3 | Extract and index installed portable runners under `$XDG_DATA_HOME/winesmith/runners`; | Pending |
-| 2.4 | Resolve `system` Wine installations (`wine`, `wine64`, `wineserver`, `winecfg`) from host `PATH`; | Pending |
-| 2.5 | Discover local Steam Proton and GE-Proton builds from standard Steam directories and `libraryfolders.vdf`; | Pending |
-| 2.6 | Download and extract pinned `ge-proton:<tag>` runners when configured; | Pending |
-| 2.7 | Support explicit local runner paths (`proton:/path`, `wine:/path`); | Pending |
-| 2.8 | Support traditional multiarch `staging-amd64` / `amd64` Kron4ek builds when legacy `win32` compatibility is requested; | Pending |
+| 2.1 | Resolve default pinned portable Kron4ek Wine 10 stable (`staging-amd64-wow64`) runner when unspecified; | Done |
+| 2.2 | Download and verify portable runner archives into `$XDG_CACHE_HOME/winesmith/downloads`; | Done |
+| 2.3 | Extract and index installed portable runners under `$XDG_DATA_HOME/winesmith/runners`; | Done |
+| 2.4 | Resolve `system` Wine installations (`wine`, `wine64`, `wineserver`, `winecfg`) from host `PATH`; | Done |
+| 2.5 | Discover local Steam Proton and GE-Proton builds from standard Steam directories and `libraryfolders.vdf`; | Done |
+| 2.6 | Download and extract pinned `ge-proton:<tag>` runners when configured; | Done |
+| 2.7 | Support explicit local runner paths (`proton:/path`, `wine:/path`); | Done |
+| 2.8 | Support traditional multiarch `staging-amd64` / `amd64` Kron4ek builds when legacy `win32` compatibility is requested; | Done |
 
 ### 3. Windows Prefix Lifecycle and Isolation
 
@@ -171,7 +171,7 @@ Each category and requirement below is ordered from most important first using t
 | Phase | Milestone | Dependencies | Status |
 | :--- | :--- | :--- | :--- |
 | Phase 1 | Scaffold Rust crate, `LICENSE`, `COPYING.EXCEPTION`, CLI skeleton, and layered `winesmith.toml` / `winesmith.lock` parser with unit tests | None | Done |
-| Phase 2 | Implement Runner abstraction (`kron4ek` Wine 10 `staging-amd64-wow64` default, SHA-256 download cache, `system`, `proton` with `libraryfolders.vdf`, `ge-proton`) | Phase 1 | Pending |
+| Phase 2 | Implement Runner abstraction (`kron4ek` Wine 10 `staging-amd64-wow64` default, SHA-256 download cache, `system`, `proton` with `libraryfolders.vdf`, `ge-proton`) | Phase 1 | Done |
 | Phase 3 | Implement Prefix lifecycle (`win7`/`win10`/`win11`, `win64`/`win32`, file locks, Mono/Gecko/crash suppression, `winesmith-state.json`, mounts, symlinks) | Phase 1, Phase 2 | Pending |
 | Phase 4 | Implement Execution engine (per-invocation `.cmd` wrappers, headless/`xvfb`/`host` display, safe path translation, `wineserver` persistence, `exec`, `shell`) | Phase 2, Phase 3 | Pending |
 | Phase 5 | Implement Generic custom recipe engine plus built-in `.NET SDK`, `Python`, `Inno Setup`, and `NSIS` recipes and OS mismatch warnings | Phase 1, Phase 3, Phase 4 | Pending |

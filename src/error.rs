@@ -147,6 +147,27 @@ pub enum WinesmithError {
         source: std::io::Error,
     },
 
+    #[error("HTTP request failed for `{url}`: {reason}")]
+    #[diagnostic(
+        code(winesmith::network::http),
+        help(
+            "Check network connectivity, proxy settings, and the configured runner or toolchain version."
+        )
+    )]
+    HttpRequest { url: String, reason: String },
+
+    #[error("failed to extract archive `{path}`: {reason}")]
+    #[diagnostic(code(winesmith::archive::extract))]
+    ArchiveExtract { path: PathBuf, reason: String },
+
+    #[error("runner `{spec}` could not be located")]
+    #[diagnostic(code(winesmith::runner::not_found))]
+    RunnerNotFound {
+        spec: String,
+        #[help]
+        help: String,
+    },
+
     #[error("command `{feature}` is scheduled for {phase} and is not implemented yet")]
     #[diagnostic(
         code(winesmith::unimplemented),
@@ -183,9 +204,12 @@ impl WinesmithError {
 
             Self::ChildExit { code } => *code,
 
-            Self::TemplateRender { .. } | Self::Io { .. } | Self::NotImplemented { .. } => {
-                exit_codes::RUNTIME
-            }
+            Self::TemplateRender { .. }
+            | Self::Io { .. }
+            | Self::HttpRequest { .. }
+            | Self::ArchiveExtract { .. }
+            | Self::RunnerNotFound { .. }
+            | Self::NotImplemented { .. } => exit_codes::RUNTIME,
         }
     }
 

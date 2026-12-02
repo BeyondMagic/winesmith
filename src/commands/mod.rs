@@ -1,3 +1,5 @@
+pub mod runner;
+
 use serde::Serialize;
 
 use crate::cli::{Cli, Command, ConfigArgs, TasksArgs};
@@ -16,7 +18,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Shell(_) => unimplemented_phase("shell", "Phase 4"),
         Command::Doctor(_) => unimplemented_phase("doctor", "Phase 7"),
         Command::Env(_) => unimplemented_phase("env", "Phase 3 & Phase 7"),
-        Command::Runner(_) => unimplemented_phase("runner", "Phase 2 & Phase 7"),
+        Command::Runner(args) => runner::run(&args, cli.quiet),
         Command::Completions(_) => unimplemented_phase("completions", "Phase 7"),
         Command::Complete(_) => unimplemented_phase("__complete", "Phase 7"),
     }
