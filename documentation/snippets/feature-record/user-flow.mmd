@@ -1,0 +1,24 @@
+flowchart TD
+    subgraph Entry["Entry Points"]
+        Init["winesmith init / winesmith.toml"]
+        AdHoc["Ad-hoc: winesmith exec --win ..."]
+        Init -->|Manifest configured| Setup["winesmith setup"]
+    end
+
+    Setup --> RunnerPrefix["001: Runner & Prefix Management"]
+    AdHoc --> RunnerPrefix
+
+    subgraph Provisioning["Provisioning Pipeline"]
+        RunnerPrefix -->|Prefix ready| Toolchains["002: Toolchain Recipes & Lockfile"]
+    end
+
+    Toolchains -->|Env & PATH ready| Tasks["003: Hybrid Task Runner & Execution"]
+
+    subgraph ShellAndOps["Shell Integration & Diagnostics"]
+        Nushell["004: Nushell Integration (extern, @structured, __complete)"]
+        Doctor["winesmith doctor / env / runner / shell"]
+    end
+
+    Nushell -->|Tab completion & piping| Tasks
+    Nushell -->|Structured tables| Doctor
+    Tasks -->|Audit or inspect| Doctor

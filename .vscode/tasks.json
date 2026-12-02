@@ -1,0 +1,46 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Zensical: Serve (Live Preview)",
+      "type": "shell",
+      "command": "cd documentation; zensical serve",
+      "problemMatcher": [],
+      "isBackground": true,
+      "presentation": {
+        "clear": true,
+        "group": "zensical"
+      },
+      "detail": "Starts the local live-reload documentation server."
+    },
+    {
+      "label": "Zensical: Build (Clean)",
+      "type": "shell",
+      "command": "cd documentation; zensical build --clean",
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "clear": true,
+        "group": "zensical"
+      },
+      "detail": "Cleans the previous output and compiles the static site."
+    },
+    {
+      "label": "Rust: Quality Gates (fmt + clippy + test)",
+      "type": "shell",
+      "command": "cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test",
+      "problemMatcher": [
+        "$rustc"
+      ],
+      "group": "test",
+      "presentation": {
+        "clear": true,
+        "group": "rust"
+      },
+      "detail": "Runs local Rust formatting, static analysis, and tests."
+    }
+  ]
+}

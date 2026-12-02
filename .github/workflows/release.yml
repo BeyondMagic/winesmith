@@ -1,0 +1,63 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Build Linux (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            archive: winesmith-x86_64-unknown-linux-gnu.tar.gz
+          - target: x86_64-unknown-linux-musl
+            archive: winesmith-x86_64-unknown-linux-musl.tar.gz
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install musl tools
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build release binary
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Package archive and SHA-256 checksum
+        run: |
+          mkdir -p dist/pkg
+          cp target/${{ matrix.target }}/release/winesmith dist/pkg/
+          cp LICENSE COPYING.EXCEPTION README.md dist/pkg/
+          tar -C dist/pkg -czf dist/${{ matrix.archive }} .
+          (cd dist && sha256sum ${{ matrix.archive }} > ${{ matrix.archive }}.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/*
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: build-linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create combined SHA256SUMS
+        run: cat artifacts/*.sha256 > artifacts/SHA256SUMS.txt
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/*.tar.gz
+            artifacts/*.sha256
+            artifacts/SHA256SUMS.txt

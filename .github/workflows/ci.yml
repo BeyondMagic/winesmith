@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  pull_request:
+    branches:
+      - master
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate-docs:
+    name: Documentation Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: pip install zensical zensical-glossary
+      - name: Generate metrics snippets
+        run: python3 .github/scripts/update_metrics.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build documentation
+        working-directory: documentation
+        run: zensical build --clean
+
+  validate-code:
+    name: Rust Quality Gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Cargo manifest
+        id: check-cargo
+        run: |
+          if [ -f Cargo.toml ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Rust toolchain
+        if: steps.check-cargo.outputs.exists == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format check
+        if: steps.check-cargo.outputs.exists == 'true'
+        run: cargo fmt --all -- --check
+      - name: Clippy static analysis
+        if: steps.check-cargo.outputs.exists == 'true'
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Unit and integration tests
+        if: steps.check-cargo.outputs.exists == 'true'
+        run: cargo test --all-targets
+      - name: Build release binary
+        if: steps.check-cargo.outputs.exists == 'true'
+        run: cargo build --release

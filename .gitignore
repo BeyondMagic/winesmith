@@ -1,0 +1,13 @@
+# Rust build outputs
+/target/
+**/*.rs.bk
+
+# Local machine overrides and secrets
+winesmith.local.toml
+.env
+.env.*
+
+# Documentation build outputs
+documentation/.cache/
+documentation/site/
+documentation/.venv/

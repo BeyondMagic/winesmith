@@ -1,0 +1,121 @@
+[project]
+site_url = "https://beyondmagic.github.io/winesmith/"
+site_name = "winesmith"
+site_description = "Compile and package Windows 7, 10, and 11 software on Linux inside reproducible Wine and Proton environments without a virtual machine."
+site_author = "João V. Farias"
+docs_dir = "content"
+
+copyright = "BeyondMagic © 2026"
+
+repo_url = "https://github.com/BeyondMagic/winesmith"
+repo_name = "BeyondMagic/winesmith"
+edit_uri = "edit/master/documentation/content/"
+
+extra_css = [
+  "stylesheet/typography.css",
+  "stylesheet/identity.css",
+]
+extra_javascript = []
+
+nav = [
+  { "General" = [
+      { "Introduction" = "index.md" },
+      { "Glossary" = "glossary.md" },
+      { "Metrics & Results" = "management/metrics.md" },
+  ]},
+  { "Features" = [
+      { "General" = "feature-record/index.md" },
+      { "000: Template" = "feature-record/000-template.md" },
+      { "001: Runner and Prefix Management" = "feature-record/001-runner-and-prefix.md" },
+      { "002: Toolchain Recipes and Lockfile" = "feature-record/002-toolchain-recipes.md" },
+      { "003: Hybrid Task Runner and Execution" = "feature-record/003-hybrid-task-runner.md" },
+      { "004: Nushell Integration" = "feature-record/004-nushell-integration.md" },
+  ]},
+  { "Decision Record" = [
+      { "General" = "decision-record/index.md" },
+      { "000: Template" = "decision-record/000-template.md" },
+      { "001: Idea" = "decision-record/001-idea.md" },
+      { "002: License" = "decision-record/002-license.md" },
+      { "003: Writing Style" = "decision-record/003-writing-style.md" },
+      { "004: Name" = "decision-record/004-name.md" },
+      { "005: Quality Factors" = "decision-record/005-quality-factors.md" },
+      { "006: Requirements" = "decision-record/006-requirements.md" },
+      { "007: Architecture" = "decision-record/007-architecture.md" },
+      { "008: AI Usage" = "decision-record/008-ai-usage.md" },
+      { "009: Visual Identity" = "decision-record/009-visual-identity.md" },
+      { "010: UX Paradigm" = "decision-record/010-ux-paradigm.md" },
+      { "011: Testing Strategy" = "decision-record/011-testing-strategy.md" },
+      { "012: CI/CD & Tooling" = "decision-record/012-ci-cd-and-tooling.md" },
+  ]},
+]
+
+[project.extra]
+generator = false
+
+[project.theme]
+# logo = "assets/logo.svg"
+# favicon = "assets/logo.svg"
+language = "en"
+features = [
+  "announce.dismiss",
+  "content.action.edit",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.code.select",
+  "content.footnote.tooltips",
+  "content.tabs.link",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "#a3c334"
+accent = "#ebe712"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.arithmatex.generic = true
+pymdownx.betterem = {}
+pymdownx.caret = {}
+pymdownx.details = {}
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.magiclink = {}
+pymdownx.mark = {}
+pymdownx.smartsymbols = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tabbed.combine_header_slug = true
+pymdownx.tasklist.custom_checkbox = true
+pymdownx.tilde = {}
+pymdownx.snippets = { base_path = "snippets" }
+
+[project.markdown_extensions.zensical_glossary]
+glossary_file = "glossary.md"
+base_url = "https://beyondmagic.github.io/winesmith/glossary/"
+heading_level = 3
+first_only = true
+inline_definitions = true

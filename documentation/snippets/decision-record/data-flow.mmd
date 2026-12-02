@@ -1,0 +1,24 @@
+flowchart LR
+    Manifest["winesmith.toml + local + env + CLI"] --> P1["1. Config & Template Engine"]
+    LockIn["winesmith.lock"] --> P1
+    P1 --> P2["2. Runner Resolver"]
+    P2 <--> Cache[("XDG Download Cache")]
+    P2 --> Runners[("XDG Runners Store")]
+    P2 --> P3["3. Prefix Provisioner"]
+    P1 --> P3
+    P3 <--> Prefixes[("Wine / Proton Prefixes + state.json")]
+    P3 --> P4["4. Toolchain Recipe Engine"]
+    Cache --> P4
+    P4 --> Prefixes
+    P4 --> LockOut["Updated winesmith.lock"]
+    P1 --> P5["5. Hybrid Task & Exec Engine"]
+    Runners --> P5
+    Prefixes --> P5
+    P5 --> WineProc["Windows Binary via Per-Call .cmd Wrapper"]
+    P5 --> HostProc["Linux Host Command / Process Guard"]
+    WineProc --> Output["Compiled Artifacts, Logs & Exit Code"]
+    HostProc --> Output
+    P1 --> P6["6. Query & Nushell Completer"]
+    Prefixes --> P6
+    Runners --> P6
+    P6 --> NuOut["JSON Tables / Dynamic Completions"]

@@ -1,0 +1,33 @@
+flowchart LR
+    Dev(["Linux Developer"])
+    CI(["Headless CI Pipeline"])
+    NuShell(["Nushell 0.117+ User"])
+
+    subgraph System["winesmith CLI System"]
+        UC1(("Initialize project manifest"))
+        UC2(("Provision runner, prefix & toolchains"))
+        UC3(("Execute hybrid Wine/Host build task"))
+        UC4(("Run ad-hoc Windows command"))
+        UC5(("Open interactive Wine shell"))
+        UC6(("Audit environment with doctor"))
+        UC7(("Manage prefixes & runners"))
+        UC8(("Install Nushell completions & query tables"))
+    end
+
+    Dev --> UC1
+    Dev --> UC2
+    Dev --> UC3
+    Dev --> UC4
+    Dev --> UC5
+    Dev --> UC6
+    Dev --> UC7
+
+    CI --> UC2
+    CI --> UC3
+    CI --> UC4
+    CI --> UC6
+
+    NuShell --> UC3
+    NuShell --> UC4
+    NuShell --> UC7
+    NuShell --> UC8
