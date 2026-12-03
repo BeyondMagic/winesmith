@@ -13,6 +13,7 @@ categories = ["command-line-utilities", "development-tools::build-utils"]
 
 [dependencies]
 clap = { version = "4", features = ["derive", "env"] }
+ctrlc = { version = "3", features = ["termination"] }
 directories = "6"
 flate2 = "1"
 fs4 = "0.13"

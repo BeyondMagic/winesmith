@@ -1,5 +1,7 @@
 #[path = "unit/config_layering.rs"]
 mod config_layering;
+#[path = "unit/exec.rs"]
+mod exec;
 #[path = "unit/lockfile.rs"]
 mod lockfile;
 #[path = "unit/prefix.rs"]

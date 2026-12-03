@@ -1,5 +1,7 @@
 pub mod env;
+pub mod exec;
 pub mod runner;
+pub mod shell;
 
 use serde::Serialize;
 
@@ -15,8 +17,8 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Init(_) => unimplemented_phase("init", "Phase 7"),
         Command::Setup(_) => unimplemented_phase("setup", "Phase 2-5"),
         Command::Run(_) => unimplemented_phase("run", "Phase 6"),
-        Command::Exec(_) => unimplemented_phase("exec", "Phase 4"),
-        Command::Shell(_) => unimplemented_phase("shell", "Phase 4"),
+        Command::Exec(args) => exec::run(cli.manifest_path, &args, cli.verbose, cli.quiet),
+        Command::Shell(args) => shell::run(cli.manifest_path, &args, cli.verbose, cli.quiet),
         Command::Doctor(_) => unimplemented_phase("doctor", "Phase 7"),
         Command::Env(args) => env::run(cli.manifest_path, &args, cli.quiet),
         Command::Runner(args) => runner::run(&args, cli.quiet),

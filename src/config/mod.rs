@@ -313,6 +313,59 @@ pub fn load(options: &LoadOptions) -> Result<ResolvedConfig> {
     })
 }
 
+/// Loads `winesmith.toml` if present, or synthesizes an in-memory ad-hoc `ResolvedConfig`
+/// from defaults, user `config.toml`, `WINESMITH_*` env vars, and CLI flags when no manifest exists.
+pub fn load_or_adhoc(options: &LoadOptions) -> Result<ResolvedConfig> {
+    if options.manifest_path.is_some() || discover_manifest(&options.cwd).is_some() {
+        return load(options);
+    }
+
+    if let Some(target) = &options.cli.target {
+        return Err(WinesmithError::UnknownTarget {
+            target: target.clone(),
+            help: "No `winesmith.toml` manifest was found; `--target` requires a project manifest."
+                .to_string(),
+        });
+    }
+
+    let project_root = normalize_lexical(&options.cwd);
+    let mut state = MergeState::from_defaults(&project_root);
+
+    if let Some(user_path) = &options.user_config_path
+        && user_path.is_file()
+    {
+        let user_config = parse_toml_file::<UserConfig>(user_path)?;
+        state.apply_user_config(&user_config);
+    }
+
+    apply_env_overrides(&options.env_vars, &mut state)?;
+    state.apply_cli(&options.cli)?;
+
+    let mounts = normalize_mounts(&project_root, state.raw_mounts);
+    let manifest_path = project_root.join(MANIFEST_FILENAME);
+    let lockfile_path = project_root.join(LOCKFILE_FILENAME);
+
+    Ok(ResolvedConfig {
+        project_name: state.project_name,
+        project_root,
+        manifest_path,
+        local_manifest_path: None,
+        lockfile_path,
+        target: None,
+        steam_root: state.steam_root,
+        windows: state.windows,
+        runner: state.runner,
+        prefix: state.prefix,
+        mounts,
+        symlinks: state.symlinks,
+        env: state.env,
+        vars: state.vars,
+        toolchains: state.toolchains,
+        available_targets: Vec::new(),
+        tasks: BTreeMap::new(),
+    })
+}
+
 fn resolve_manifest_path(options: &LoadOptions) -> Result<PathBuf> {
     let manifest_path = match &options.manifest_path {
         Some(explicit) => {

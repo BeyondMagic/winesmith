@@ -194,6 +194,15 @@ pub enum WinesmithError {
         help: Option<String>,
     },
 
+    #[error("display mode `{mode}` failed: {reason}")]
+    #[diagnostic(code(winesmith::exec::display))]
+    DisplayError {
+        mode: String,
+        reason: String,
+        #[help]
+        help: Option<String>,
+    },
+
     #[error("command `{feature}` is scheduled for {phase} and is not implemented yet")]
     #[diagnostic(
         code(winesmith::unimplemented),
@@ -238,6 +247,7 @@ impl WinesmithError {
             | Self::ArchiveExtract { .. }
             | Self::RunnerNotFound { .. }
             | Self::PrefixProvision { .. }
+            | Self::DisplayError { .. }
             | Self::NotImplemented { .. } => exit_codes::RUNTIME,
         }
     }

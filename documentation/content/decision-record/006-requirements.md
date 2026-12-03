@@ -78,16 +78,16 @@ Each category and requirement below is ordered from most important first using t
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
-| 4.1 | Generate unique per-invocation `.cmd` wrapper scripts inside `C:\winesmith\tmp\` and remove them on exit; | Pending |
-| 4.2 | Inject merged Windows `PATH` and environment variables into every Wine invocation; | Pending |
-| 4.3 | Enforce headless execution by default (`display = "none"`); | Pending |
-| 4.4 | Wrap execution with `xvfb-run -a` when `display = "xvfb"` is requested; | Pending |
-| 4.5 | Forward host `DISPLAY` and `WAYLAND_DISPLAY` when `display = "host"` or `--gui` is requested; | Pending |
+| 4.1 | Generate unique per-invocation `.cmd` wrapper scripts inside `C:\winesmith\tmp\` and remove them on exit; | Done |
+| 4.2 | Inject merged Windows `PATH` and environment variables into every Wine invocation; | Done |
+| 4.3 | Enforce headless execution by default (`display = "none"`); | Done |
+| 4.4 | Wrap execution with `xvfb-run -a` when `display = "xvfb"` is requested; | Done |
+| 4.5 | Forward host `DISPLAY` and `WAYLAND_DISPLAY` when `display = "host"` or `--gui` is requested; | Done |
 | 4.6 | Translate Linux paths to Wine `Z:\` or configured drive-letter paths via `winpath(...)`; | Done |
-| 4.7 | Translate existing local path arguments in `exec` safely without altering Windows `/flag` switches; | Pending |
-| 4.8 | Propagate stdin, stdout, stderr, POSIX signals, and exact Windows process exit codes; | Pending |
-| 4.9 | Maintain optional persistent `wineserver` (`wineserver -p`) to eliminate cold-start latency across multi-step builds; | Pending |
-| 4.10 | Launch interactive Wine shell (`cmd.exe` with loaded environment) via `winesmith shell`; | Pending |
+| 4.7 | Translate existing local path arguments in `exec` safely without altering Windows `/flag` switches; | Done |
+| 4.8 | Propagate stdin, stdout, stderr, POSIX signals, and exact Windows process exit codes; | Done |
+| 4.9 | Maintain optional persistent `wineserver` (`wineserver -p`) to eliminate cold-start latency across multi-step builds; | Done |
+| 4.10 | Launch interactive Wine shell (`cmd.exe` with loaded environment) via `winesmith shell`; | Done |
 
 ### 5. Toolchain Recipes and Dependency Provisioning
 
@@ -173,7 +173,7 @@ Each category and requirement below is ordered from most important first using t
 | Phase 1 | Scaffold Rust crate, `LICENSE`, `COPYING.EXCEPTION`, CLI skeleton, and layered `winesmith.toml` / `winesmith.lock` parser with unit tests | None | Done |
 | Phase 2 | Implement Runner abstraction (`kron4ek` Wine 10 `staging-amd64-wow64` default, SHA-256 download cache, `system`, `proton` with `libraryfolders.vdf`, `ge-proton`) | Phase 1 | Done |
 | Phase 3 | Implement Prefix lifecycle (`win7`/`win10`/`win11`, `win64`/`win32`, file locks, Mono/Gecko/crash suppression, `winesmith-state.json`, mounts, symlinks) | Phase 1, Phase 2 | Done |
-| Phase 4 | Implement Execution engine (per-invocation `.cmd` wrappers, headless/`xvfb`/`host` display, safe path translation, `wineserver` persistence, `exec`, `shell`) | Phase 2, Phase 3 | Pending |
+| Phase 4 | Implement Execution engine (per-invocation `.cmd` wrappers, headless/`xvfb`/`host` display, safe path translation, `wineserver` persistence, `exec`, `shell`) | Phase 2, Phase 3 | Done |
 | Phase 5 | Implement Generic custom recipe engine plus built-in `.NET SDK`, `Python`, `Inno Setup`, and `NSIS` recipes and OS mismatch warnings | Phase 1, Phase 3, Phase 4 | Pending |
 | Phase 6 | Implement Hybrid Task Runner (`depends` DAG, Wine and Host steps, `forbid_running` guards, `--target` / `--all-targets` matrix, ad-hoc `exec`) | Phase 1, Phase 4, Phase 5 | Pending |
 | Phase 7 | Implement `doctor`, `init`, `env`, `runner`, `config`, `tasks` (`--json`) and `completions nu` / `completions install nu` / `__complete` verified against `nu` | Phase 1 to Phase 6 | Pending |
