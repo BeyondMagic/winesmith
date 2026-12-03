@@ -1,5 +1,6 @@
 use std::fs::{self, File};
 use std::io::{BufReader, IsTerminal, Read, Write};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
@@ -8,26 +9,36 @@ use indicatif::{ProgressBar, ProgressStyle};
 use lzma_rust2::XzReader;
 use sha2::{Digest, Sha256, Sha512};
 use tar::Archive;
+use zip::ZipArchive;
 
 use crate::config::lockfile::validate_sha256_format;
 use crate::error::{Result, WinesmithError};
 
-/// Supported archive formats for pure-Rust runner extraction.
+/// Supported archive formats for pure-Rust runner and toolchain extraction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArchiveFormat {
     TarXz,
     TarGz,
+    Zip,
+    SevenZ,
 }
 
 impl ArchiveFormat {
     /// Infers archive format from a filename or URL path suffix.
     pub fn from_name(name: &str) -> Option<Self> {
-        let lower = name.to_ascii_lowercase();
-        let ext = Path::new(name).extension();
+        let clean = name.split(['?', '#']).next().unwrap_or(name);
+        let lower = clean.to_ascii_lowercase();
+        let ext = Path::new(clean).extension();
         if lower.ends_with(".tar.xz") || ext.is_some_and(|e| e.eq_ignore_ascii_case("txz")) {
             Some(Self::TarXz)
         } else if lower.ends_with(".tar.gz") || ext.is_some_and(|e| e.eq_ignore_ascii_case("tgz")) {
             Some(Self::TarGz)
+        } else if ext
+            .is_some_and(|e| e.eq_ignore_ascii_case("zip") || e.eq_ignore_ascii_case("nupkg"))
+        {
+            Some(Self::Zip)
+        } else if ext.is_some_and(|e| e.eq_ignore_ascii_case("7z")) {
+            Some(Self::SevenZ)
         } else {
             None
         }
@@ -187,6 +198,10 @@ impl DownloadClient {
         req: &DownloadRequest<'_>,
         part_path: &Path,
     ) -> Result<(String, String)> {
+        if let Some(local_raw) = req.url.strip_prefix("file://") {
+            return copy_local_to_part(Path::new(local_raw), part_path);
+        }
+
         let resp = self
             .agent
             .get(req.url)
@@ -360,16 +375,26 @@ pub fn parse_checksum_manifest(content: &str, target_filename: &str) -> Option<S
     None
 }
 
-/// Atomically extracts a `.tar.xz` or `.tar.gz` archive into `dest_dir` using pure Rust,
-/// rejecting path traversal (`..` / absolute paths) and stripping a single wrapper root folder.
+/// Atomically extracts a `.tar.xz`, `.tar.gz`, `.zip`, or `.7z` archive into `dest_dir`
+/// using pure Rust, rejecting path traversal and stripping a single wrapper root folder.
 pub fn extract_archive_atomic(
     archive_path: &Path,
     format: ArchiveFormat,
     dest_dir: &Path,
 ) -> Result<()> {
+    extract_archive_into(archive_path, format, dest_dir, true)
+}
+
+/// Atomically extracts an archive into `dest_dir`, optionally stripping a single top-level directory.
+pub fn extract_archive_into(
+    archive_path: &Path,
+    format: ArchiveFormat,
+    dest_dir: &Path,
+    strip_single_root: bool,
+) -> Result<()> {
     let parent = dest_dir.parent().unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(parent).map_err(|source| WinesmithError::Io {
-        action: "creating runner destination parent directory".to_string(),
+        action: "creating destination parent directory".to_string(),
         path: parent.to_path_buf(),
         source,
     })?;
@@ -377,7 +402,7 @@ pub fn extract_archive_atomic(
     let dest_name = dest_dir
         .file_name()
         .and_then(|n| n.to_str())
-        .unwrap_or("runner");
+        .unwrap_or("extract");
     let staging = parent.join(format!(".extracting-{dest_name}-{}", std::process::id()));
     if staging.exists() {
         let _ = fs::remove_dir_all(&staging);
@@ -394,15 +419,17 @@ pub fn extract_archive_atomic(
         return Err(err);
     }
 
-    // If archive unpacked a single top-level directory (e.g. wine-10.0-staging-amd64-wow64/),
-    // promote that inner directory directly to `dest_dir`.
-    let promote_source = single_top_level_dir(&staging)?;
+    let promote_source = if strip_single_root {
+        single_top_level_dir(&staging)?
+    } else {
+        None
+    };
 
     if dest_dir.exists() {
         fs::remove_dir_all(dest_dir).map_err(|source| {
             let _ = fs::remove_dir_all(&staging);
             WinesmithError::Io {
-                action: "replacing existing runner directory".to_string(),
+                action: "replacing existing extracted directory".to_string(),
                 path: dest_dir.to_path_buf(),
                 source,
             }
@@ -413,7 +440,7 @@ pub fn extract_archive_atomic(
     fs::rename(rename_src, dest_dir).map_err(|source| {
         let _ = fs::remove_dir_all(&staging);
         WinesmithError::Io {
-            action: "moving extracted runner into place".to_string(),
+            action: "moving extracted directory into place".to_string(),
             path: dest_dir.to_path_buf(),
             source,
         }
@@ -426,24 +453,241 @@ pub fn extract_archive_atomic(
     Ok(())
 }
 
-fn unpack_to_staging(archive_path: &Path, format: ArchiveFormat, staging: &Path) -> Result<()> {
-    let file = File::open(archive_path).map_err(|source| WinesmithError::Io {
-        action: "opening archive".to_string(),
-        path: archive_path.to_path_buf(),
+/// Extracts only entries under `subdir_prefix` (for example `"tools/"` in a Python `.nupkg`)
+/// from a `.zip` archive directly into `dest_dir` with full Zip-Slip protection.
+pub fn extract_zip_subdir(archive_path: &Path, subdir_prefix: &str, dest_dir: &Path) -> Result<()> {
+    let parent = dest_dir.parent().unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(parent).map_err(|source| WinesmithError::Io {
+        action: "creating destination parent directory".to_string(),
+        path: parent.to_path_buf(),
         source,
     })?;
-    let buffered = BufReader::new(file);
 
+    let dest_name = dest_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("zipsub");
+    let staging = parent.join(format!(".extracting-{dest_name}-{}", std::process::id()));
+    if staging.exists() {
+        let _ = fs::remove_dir_all(&staging);
+    }
+    fs::create_dir_all(&staging).map_err(|source| WinesmithError::Io {
+        action: "creating zip staging directory".to_string(),
+        path: staging.clone(),
+        source,
+    })?;
+
+    let prefix_norm = format!("{}/", subdir_prefix.trim_matches('/'));
+    let unpack_res = unpack_zip_filtered(archive_path, Some(&prefix_norm), &staging);
+    if let Err(err) = unpack_res {
+        let _ = fs::remove_dir_all(&staging);
+        return Err(err);
+    }
+
+    if dest_dir.exists() {
+        fs::remove_dir_all(dest_dir).map_err(|source| {
+            let _ = fs::remove_dir_all(&staging);
+            WinesmithError::Io {
+                action: "replacing existing directory".to_string(),
+                path: dest_dir.to_path_buf(),
+                source,
+            }
+        })?;
+    }
+
+    fs::rename(&staging, dest_dir).map_err(|source| {
+        let _ = fs::remove_dir_all(&staging);
+        WinesmithError::Io {
+            action: "moving extracted zip subdir into place".to_string(),
+            path: dest_dir.to_path_buf(),
+            source,
+        }
+    })?;
+
+    Ok(())
+}
+
+fn copy_local_to_part(src: &Path, part_path: &Path) -> Result<(String, String)> {
+    let file = File::open(src).map_err(|source| WinesmithError::Io {
+        action: "opening local file:// artifact".to_string(),
+        path: src.to_path_buf(),
+        source,
+    })?;
+    let mut reader = BufReader::new(file);
+    let mut out = File::create(part_path).map_err(|source| WinesmithError::Io {
+        action: "creating temporary cached artifact".to_string(),
+        path: part_path.to_path_buf(),
+        source,
+    })?;
+
+    let mut sha256 = Sha256::new();
+    let mut sha512 = Sha512::new();
+    let mut buf = vec![0u8; 64 * 1024];
+
+    loop {
+        let n = reader.read(&mut buf).map_err(|source| WinesmithError::Io {
+            action: "reading local file:// artifact".to_string(),
+            path: src.to_path_buf(),
+            source,
+        })?;
+        if n == 0 {
+            break;
+        }
+        let slice = &buf[..n];
+        out.write_all(slice).map_err(|source| WinesmithError::Io {
+            action: "writing cached artifact".to_string(),
+            path: part_path.to_path_buf(),
+            source,
+        })?;
+        sha256.update(slice);
+        sha512.update(slice);
+    }
+
+    out.flush().map_err(|source| WinesmithError::Io {
+        action: "flushing cached artifact".to_string(),
+        path: part_path.to_path_buf(),
+        source,
+    })?;
+
+    Ok((
+        hex::encode(sha256.finalize()),
+        hex::encode(sha512.finalize()),
+    ))
+}
+
+fn unpack_to_staging(archive_path: &Path, format: ArchiveFormat, staging: &Path) -> Result<()> {
     match format {
         ArchiveFormat::TarXz => {
-            let decoder = XzReader::new(buffered, true);
+            let file = File::open(archive_path).map_err(|source| WinesmithError::Io {
+                action: "opening archive".to_string(),
+                path: archive_path.to_path_buf(),
+                source,
+            })?;
+            let decoder = XzReader::new(BufReader::new(file), true);
             unpack_tar_safely(archive_path, Archive::new(decoder), staging)
         }
         ArchiveFormat::TarGz => {
-            let decoder = GzDecoder::new(buffered);
+            let file = File::open(archive_path).map_err(|source| WinesmithError::Io {
+                action: "opening archive".to_string(),
+                path: archive_path.to_path_buf(),
+                source,
+            })?;
+            let decoder = GzDecoder::new(BufReader::new(file));
             unpack_tar_safely(archive_path, Archive::new(decoder), staging)
         }
+        ArchiveFormat::Zip => unpack_zip_filtered(archive_path, None, staging),
+        ArchiveFormat::SevenZ => unpack_7z_safely(archive_path, staging),
     }
+}
+
+fn unpack_zip_filtered(
+    archive_path: &Path,
+    strip_prefix: Option<&str>,
+    staging: &Path,
+) -> Result<()> {
+    let file = File::open(archive_path).map_err(|source| WinesmithError::Io {
+        action: "opening zip archive".to_string(),
+        path: archive_path.to_path_buf(),
+        source,
+    })?;
+    let mut zip = ZipArchive::new(file).map_err(|err| WinesmithError::ArchiveExtract {
+        path: archive_path.to_path_buf(),
+        reason: err.to_string(),
+    })?;
+
+    let mut extracted_count = 0usize;
+    for idx in 0..zip.len() {
+        let mut entry = zip
+            .by_index(idx)
+            .map_err(|err| WinesmithError::ArchiveExtract {
+                path: archive_path.to_path_buf(),
+                reason: err.to_string(),
+            })?;
+
+        let raw_name = entry.name().replace('\\', "/");
+        validate_safe_archive_path(archive_path, Path::new(&raw_name))?;
+
+        let rel_str = if let Some(prefix) = strip_prefix {
+            let Some(rest) = raw_name.strip_prefix(prefix) else {
+                continue;
+            };
+            if rest.is_empty() {
+                continue;
+            }
+            rest
+        } else {
+            raw_name.as_str()
+        };
+
+        let out_path = staging.join(rel_str);
+        if entry.is_dir() {
+            fs::create_dir_all(&out_path).map_err(|source| WinesmithError::Io {
+                action: "creating directory from zip".to_string(),
+                path: out_path,
+                source,
+            })?;
+            continue;
+        }
+
+        if let Some(parent) = out_path.parent() {
+            fs::create_dir_all(parent).map_err(|source| WinesmithError::Io {
+                action: "creating parent directory from zip".to_string(),
+                path: parent.to_path_buf(),
+                source,
+            })?;
+        }
+
+        let mut out_file = File::create(&out_path).map_err(|source| WinesmithError::Io {
+            action: "extracting file from zip".to_string(),
+            path: out_path.clone(),
+            source,
+        })?;
+        std::io::copy(&mut entry, &mut out_file).map_err(|err| WinesmithError::ArchiveExtract {
+            path: archive_path.to_path_buf(),
+            reason: format!("failed writing `{rel_str}`: {err}"),
+        })?;
+
+        if let Some(mode) = entry.unix_mode() {
+            let _ = fs::set_permissions(&out_path, fs::Permissions::from_mode(mode & 0o777));
+        }
+        extracted_count += 1;
+    }
+
+    if strip_prefix.is_some() && extracted_count == 0 {
+        return Err(WinesmithError::ArchiveExtract {
+            path: archive_path.to_path_buf(),
+            reason: format!(
+                "archive did not contain any files under `{}`",
+                strip_prefix.unwrap_or_default()
+            ),
+        });
+    }
+
+    Ok(())
+}
+
+fn unpack_7z_safely(archive_path: &Path, staging: &Path) -> Result<()> {
+    let file = File::open(archive_path).map_err(|source| WinesmithError::Io {
+        action: "opening 7z archive".to_string(),
+        path: archive_path.to_path_buf(),
+        source,
+    })?;
+
+    sevenz_rust2::decompress_with_extract_fn(file, staging, |entry, reader, dest| {
+        let norm_name = entry.name().replace('\\', "/");
+        if validate_safe_archive_path(archive_path, Path::new(&norm_name)).is_err()
+            || !dest.starts_with(staging)
+        {
+            return Err(sevenz_rust2::Error::Other(
+                format!("unsafe path `{norm_name}` detected in 7z archive").into(),
+            ));
+        }
+        sevenz_rust2::default_entry_extract_fn(entry, reader, dest)
+    })
+    .map_err(|err| WinesmithError::ArchiveExtract {
+        path: archive_path.to_path_buf(),
+        reason: err.to_string(),
+    })
 }
 
 fn unpack_tar_safely<R: Read>(

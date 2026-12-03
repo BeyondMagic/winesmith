@@ -141,7 +141,7 @@ fn unimplemented_phase_command_returns_exit_code_1_cleanly() {
     let tmp = TempDir::new().unwrap();
     winesmith_cmd()
         .current_dir(tmp.path())
-        .arg("setup")
+        .arg("doctor")
         .assert()
         .code(1)
         .stderr(predicate::str::contains("not implemented yet"));

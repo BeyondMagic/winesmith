@@ -6,9 +6,10 @@ use crate::config::lockfile::Lockfile;
 use crate::config::schema::{RegistryEntry, ResolvedConfig};
 use crate::config::template::{TemplateEngine, expand_tilde};
 use crate::config::{CliOverrides, LoadOptions, load_or_adhoc};
-use crate::error::{Result, WinesmithError};
+use crate::error::Result;
 use crate::exec::{ExecOptions, WineCommandBody, run_in_wine};
 use crate::prefix::{PrefixManager, PreparedPrefix, ProvisionRequest};
+use crate::recipe::{RecipeContext, RecipeEndpoints, apply_adhoc_toolchains, provision_all};
 use crate::runner::{ResolvedRunnerBinary, RunnerManager};
 
 /// Fully prepared runtime context (resolved config, runner binary, and ready prefix).
@@ -19,19 +20,32 @@ pub struct PreparedRuntime {
     pub cwd: PathBuf,
 }
 
-/// Resolves config (manifest or ad-hoc), runner, and lazily ensures the target prefix is ready.
+/// Options controlling lazy runtime provisioning before `exec`, `shell`, or `run`.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct RuntimeOptions {
+    pub locked: bool,
+    pub reinstall: bool,
+    pub verbose: bool,
+    pub quiet: bool,
+}
+
+/// Resolves config (manifest or ad-hoc), runner, and lazily ensures the target prefix and
+/// any ad-hoc/configured toolchains are ready.
 pub fn prepare_runtime(
     manifest_path: Option<PathBuf>,
     overrides: CliOverrides,
-    locked: bool,
-    reinstall: bool,
-    quiet: bool,
+    extra_toolchains: &[String],
+    opts: RuntimeOptions,
 ) -> Result<PreparedRuntime> {
     let options = LoadOptions::from_process(manifest_path, overrides)?;
     let cwd = options.cwd.clone();
-    let config = load_or_adhoc(&options)?;
+    let mut config = load_or_adhoc(&options)?;
 
-    let lockfile = if locked {
+    if !extra_toolchains.is_empty() {
+        apply_adhoc_toolchains(extra_toolchains, &mut config.toolchains)?;
+    }
+
+    let mut lockfile = if opts.locked {
         Some(Lockfile::load_required(&config.lockfile_path)?)
     } else if config.lockfile_path.is_file() {
         Some(Lockfile::load(&config.lockfile_path)?)
@@ -39,23 +53,23 @@ pub fn prepare_runtime(
         None
     };
 
-    let runner_mgr = RunnerManager::from_host(config.steam_root.clone(), quiet)?;
-    let runner = runner_mgr.resolve(&config.runner, lockfile.as_ref(), locked)?;
+    let runner_mgr = RunnerManager::from_host(config.steam_root.clone(), opts.quiet)?;
+    let runner = runner_mgr.resolve(&config.runner, lockfile.as_ref(), opts.locked)?;
 
     let symlinks = render_config_symlinks(&config)?;
     let (dll_overrides, registry) = collect_custom_prefix_tweaks(&config);
 
-    let prefix_mgr = PrefixManager::from_host(quiet)?;
-    let prefix = prefix_mgr.ensure_ready(&ProvisionRequest {
+    let prefix_mgr = PrefixManager::from_host(opts.quiet)?;
+    let mut prefix = prefix_mgr.ensure_ready(&ProvisionRequest {
         config: &config,
         runner: &runner,
         symlinks,
         dll_overrides,
         registry,
-        reinstall,
+        reinstall: opts.reinstall,
     })?;
 
-    if !quiet {
+    if !opts.quiet {
         if prefix.was_created {
             eprintln!(
                 "[winesmith] Initialized prefix `{}` ({} {})",
@@ -67,6 +81,22 @@ pub fn prepare_runtime(
                 prefix.location.name, config.windows.version, config.windows.arch
             );
         }
+    }
+
+    if has_any_toolchains(&config) {
+        let mut ctx = RecipeContext {
+            config: &config,
+            runner: &runner,
+            prefix: &mut prefix,
+            cache_dir: runner_mgr.paths.cache_dir.clone(),
+            lockfile: lockfile.as_mut(),
+            locked: opts.locked,
+            reinstall: opts.reinstall,
+            endpoints: RecipeEndpoints::default(),
+            verbose: opts.verbose,
+            quiet: opts.quiet,
+        };
+        provision_all(&mut ctx)?;
     }
 
     Ok(PreparedRuntime {
@@ -84,19 +114,15 @@ pub fn run(
     verbose: bool,
     quiet: bool,
 ) -> Result<()> {
-    if !args.toolchains.is_empty() {
-        return Err(WinesmithError::NotImplemented {
-            feature: "exec --toolchain".to_string(),
-            phase: "Phase 5".to_string(),
-        });
-    }
-
     let runtime = prepare_runtime(
         manifest_path,
         CliOverrides::from(&args.overrides),
-        false,
-        false,
-        quiet,
+        &args.toolchains,
+        RuntimeOptions {
+            verbose,
+            quiet,
+            ..RuntimeOptions::default()
+        },
     )?;
 
     let exec_opts = ExecOptions {
@@ -113,6 +139,16 @@ pub fn run(
     };
 
     run_in_wine(&exec_opts, &WineCommandBody::Argv(args.cmd.clone()))
+}
+
+fn has_any_toolchains(config: &ResolvedConfig) -> bool {
+    let tc = &config.toolchains;
+    tc.dotnet.is_some()
+        || tc.python.is_some()
+        || tc.inno.is_some()
+        || tc.nsis.is_some()
+        || !tc.winetricks.is_empty()
+        || !tc.custom.is_empty()
 }
 
 /// Renders configured `[symlinks]` values through MiniJinja (skipping empty targets).

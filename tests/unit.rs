@@ -6,6 +6,8 @@ mod exec;
 mod lockfile;
 #[path = "unit/prefix.rs"]
 mod prefix;
+#[path = "unit/recipe.rs"]
+mod recipe;
 #[path = "unit/runner.rs"]
 mod runner;
 #[path = "unit/template_and_paths.rs"]

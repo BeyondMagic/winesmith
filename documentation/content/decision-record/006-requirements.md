@@ -95,14 +95,14 @@ Each category and requirement below is ordered from most important first using t
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
-| 5.1 | Execute generic custom recipe primitives (download, verify SHA-256, extract `.zip`/`.tar.xz`/`.tar.gz`/`.7z`, run silent `.msi`/`.exe`, register `PATH`/`env`, apply DLL overrides/registry, run Wine or Host `post_install` hooks); | Pending |
-| 5.2 | Provision built-in `.NET SDK` recipe (`win-x64`/`win-x86`, `DOTNET_ROOT`, shared host `NUGET_PACKAGES`, global `dotnet tool` installs, `dotnet new` templates); | Pending |
-| 5.3 | Provision built-in `Python for Windows` recipe (portable Windows Python, `pip` bootstrap, shared `PIP_CACHE_DIR`, declarative `packages` list); | Pending |
-| 5.4 | Provision built-in `Inno Setup` recipe (silent install/unpack and `ISCC.exe` `PATH` registration); | Pending |
-| 5.5 | Provision built-in `NSIS` recipe (portable zip extraction and `makensis.exe` `PATH` registration); | Pending |
-| 5.6 | Execute optional `winetricks` verbs when declared in a manifest or recipe; | Pending |
-| 5.7 | Warn on known Windows-version incompatibilities (for example, `.NET 8+` or `Python 3.9+` targeting `win7`); | Pending |
-| 5.8 | Cache all downloaded SDK installers and archives in `$XDG_CACHE_HOME/winesmith/downloads`; | Pending |
+| 5.1 | Execute generic custom recipe primitives (download, verify SHA-256, extract `.zip`/`.tar.xz`/`.tar.gz`/`.7z`, run silent `.msi`/`.exe`, register `PATH`/`env`, apply DLL overrides/registry, run Wine or Host `post_install` hooks); | Done |
+| 5.2 | Provision built-in `.NET SDK` recipe (`win-x64`/`win-x86`, `DOTNET_ROOT`, shared host `NUGET_PACKAGES`, global `dotnet tool` installs, `dotnet new` templates); | Done |
+| 5.3 | Provision built-in `Python for Windows` recipe (portable Windows Python, `pip` bootstrap, shared `PIP_CACHE_DIR`, declarative `packages` list); | Done |
+| 5.4 | Provision built-in `Inno Setup` recipe (silent install/unpack and `ISCC.exe` `PATH` registration); | Done |
+| 5.5 | Provision built-in `NSIS` recipe (portable zip extraction and `makensis.exe` `PATH` registration); | Done |
+| 5.6 | Execute optional `winetricks` verbs when declared in a manifest or recipe; | Done |
+| 5.7 | Warn on known Windows-version incompatibilities (for example, `.NET 8+` or `Python 3.9+` targeting `win7`); | Done |
+| 5.8 | Cache all downloaded SDK installers and archives in `$XDG_CACHE_HOME/winesmith/downloads`; | Done |
 
 ### 6. Hybrid Task Runner and Process Guards
 
@@ -115,7 +115,7 @@ Each category and requirement below is ordered from most important first using t
 | 6.3 | Override task variables from CLI arguments (`winesmith run build config=Release`); | Pending |
 | 6.4 | Evaluate `forbid_running` host process regex guards before starting guarded tasks; | Pending |
 | 6.5 | Execute tasks across a single target (`--target <name>`) or full matrix (`--all-targets`); | Pending |
-| 6.6 | Execute zero-config ad-hoc Wine commands (`winesmith exec --win win7 --toolchain python@3.8 -- ...`); | Pending |
+| 6.6 | Execute zero-config ad-hoc Wine commands (`winesmith exec --win win7 --toolchain python@3.8 -- ...`); | Done |
 
 ### 7. Diagnostics, Scaffolding and CLI Ergonomics
 
@@ -174,7 +174,7 @@ Each category and requirement below is ordered from most important first using t
 | Phase 2 | Implement Runner abstraction (`kron4ek` Wine 10 `staging-amd64-wow64` default, SHA-256 download cache, `system`, `proton` with `libraryfolders.vdf`, `ge-proton`) | Phase 1 | Done |
 | Phase 3 | Implement Prefix lifecycle (`win7`/`win10`/`win11`, `win64`/`win32`, file locks, Mono/Gecko/crash suppression, `winesmith-state.json`, mounts, symlinks) | Phase 1, Phase 2 | Done |
 | Phase 4 | Implement Execution engine (per-invocation `.cmd` wrappers, headless/`xvfb`/`host` display, safe path translation, `wineserver` persistence, `exec`, `shell`) | Phase 2, Phase 3 | Done |
-| Phase 5 | Implement Generic custom recipe engine plus built-in `.NET SDK`, `Python`, `Inno Setup`, and `NSIS` recipes and OS mismatch warnings | Phase 1, Phase 3, Phase 4 | Pending |
+| Phase 5 | Implement Generic custom recipe engine plus built-in `.NET SDK`, `Python`, `Inno Setup`, and `NSIS` recipes and OS mismatch warnings | Phase 1, Phase 3, Phase 4 | Done |
 | Phase 6 | Implement Hybrid Task Runner (`depends` DAG, Wine and Host steps, `forbid_running` guards, `--target` / `--all-targets` matrix, ad-hoc `exec`) | Phase 1, Phase 4, Phase 5 | Pending |
 | Phase 7 | Implement `doctor`, `init`, `env`, `runner`, `config`, `tasks` (`--json`) and `completions nu` / `completions install nu` / `__complete` verified against `nu` | Phase 1 to Phase 6 | Pending |
 | Phase 8 | Validate end-to-end with live Wine tests, `CoopCourier/winesmith.toml` (`setup`, `build`, `test`), and finalized `README.md` | Phase 1 to Phase 7 | Pending |

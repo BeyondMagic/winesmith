@@ -4,5 +4,7 @@ mod cli_phase1;
 mod exec_engine;
 #[path = "integration/prefix_lifecycle.rs"]
 mod prefix_lifecycle;
+#[path = "integration/recipes.rs"]
+mod recipes;
 #[path = "integration/runner_http.rs"]
 mod runner_http;

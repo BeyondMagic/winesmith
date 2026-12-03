@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use crate::cli::ShellArgs;
-use crate::commands::exec::prepare_runtime;
+use crate::commands::exec::{RuntimeOptions, prepare_runtime};
 use crate::config::CliOverrides;
 use crate::error::Result;
 use crate::exec::{ExecOptions, WineCommandBody, run_in_wine};
@@ -17,9 +17,12 @@ pub fn run(
     let runtime = prepare_runtime(
         manifest_path,
         CliOverrides::from(&args.overrides),
-        false,
-        false,
-        quiet,
+        &[],
+        RuntimeOptions {
+            verbose,
+            quiet,
+            ..RuntimeOptions::default()
+        },
     )?;
 
     let title = format!(

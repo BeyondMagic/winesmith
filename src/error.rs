@@ -203,6 +203,15 @@ pub enum WinesmithError {
         help: Option<String>,
     },
 
+    #[error("toolchain recipe `{recipe}` failed: {reason}")]
+    #[diagnostic(code(winesmith::recipe::provision))]
+    RecipeError {
+        recipe: String,
+        reason: String,
+        #[help]
+        help: Option<String>,
+    },
+
     #[error("command `{feature}` is scheduled for {phase} and is not implemented yet")]
     #[diagnostic(
         code(winesmith::unimplemented),
@@ -248,6 +257,7 @@ impl WinesmithError {
             | Self::RunnerNotFound { .. }
             | Self::PrefixProvision { .. }
             | Self::DisplayError { .. }
+            | Self::RecipeError { .. }
             | Self::NotImplemented { .. } => exit_codes::RUNTIME,
         }
     }

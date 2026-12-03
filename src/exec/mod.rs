@@ -193,9 +193,14 @@ pub fn render_wrapper_script(
 
 /// Executes a command or launches an interactive shell inside Wine/Proton under a shared prefix lock.
 pub fn run_in_wine(opts: &ExecOptions<'_>, body: &WineCommandBody) -> Result<()> {
-    install_signal_handler();
-
     let _shared_lock = PrefixLock::acquire_shared(&opts.prefix.location.dir, opts.quiet)?;
+    run_in_wine_unlocked(opts, body)
+}
+
+/// Executes a command inside Wine/Proton assuming the caller already holds a prefix lock
+/// (used internally by toolchain recipes executing under an exclusive mutation lock).
+pub fn run_in_wine_unlocked(opts: &ExecOptions<'_>, body: &WineCommandBody) -> Result<()> {
+    install_signal_handler();
 
     ensure_persistent_wineserver(
         opts.runner,
