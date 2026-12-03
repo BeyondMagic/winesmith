@@ -6,3 +6,4 @@ pub mod exec;
 pub mod prefix;
 pub mod recipe;
 pub mod runner;
+pub mod tasks;

@@ -44,70 +44,109 @@ flowchart LR
 
 ## Implementation
 
+### Command Signature and Style Rules
+
+All `winesmith` CLI options and every command, `extern`, and completer emitted by `winesmith completions nu` MUST obey these formatting and clarity rules:
+
+1. **Explicit Type Signatures:** Every Nushell command and `extern` MUST declare an `input -> output` type signature. Write `nothing` when no value is consumed or returned, write the concrete return type (`table`, `record`, `list<string>`, `string`), and use `any` only when the output type cannot be known ahead of time.
+2. **One Argument Per Line:** Place each parameter and flag on its own line with its type after `:` and an inline `#` comment on the same line explaining its purpose without repeating the parameter name.
+3. **Long Flags Only:** Declare flags exclusively in two-dash long form (`--all`, `--force`, `--target`, `--verbose`, `--quiet`, `--help`). Single-dash short flags (`-a`, `-f`, `-t`, `-v`, `-q`, `-h`) MUST NOT be declared in the Rust CLI or in generated Nushell signatures.
+4. **Clear, Consistent Vocabulary:** Use plain words with one meaning consistently across every command (for example, write "directory" rather than "dir", and "file to read" rather than "source").
+5. **Comment Shape:** Put one space between the argument and `#`, begin with a capital letter, end with a period, keep the comment on a single line, and append `Default: <value>.` at the end when a default exists.
+
 ### Emitted Nushell Pattern (`winesmith completions nu`)
 
 ```nu
-def "nu-complete winesmith tasks" [] {
+# Return project task names and descriptions for tab completion.
+def "nu-complete winesmith tasks" []: nothing -> table {
     ^winesmith __complete tasks | complete | if $in.exit_code == 0 { $in.stdout | from json } else { [] }
 }
 
-def "nu-complete winesmith targets" [] {
+# Return project target names for tab completion.
+def "nu-complete winesmith targets" []: nothing -> table {
     ^winesmith __complete targets | complete | if $in.exit_code == 0 { $in.stdout | from json } else { [] }
 }
 
-def "nu-complete winesmith envs" [] {
+# Return managed prefix names for tab completion.
+def "nu-complete winesmith envs" []: nothing -> table {
     ^winesmith __complete envs | complete | if $in.exit_code == 0 { $in.stdout | from json } else { [] }
 }
 
-def "nu-complete winesmith runners" [] {
+# Return installed and detected runner identifiers for tab completion.
+def "nu-complete winesmith runners" []: nothing -> table {
     ^winesmith __complete runners | complete | if $in.exit_code == 0 { $in.stdout | from json } else { [] }
 }
 
-def "nu-complete winesmith toolchains" [] {
+# Return built-in toolchain prefixes for tab completion.
+def "nu-complete winesmith toolchains" []: nothing -> table {
     ^winesmith __complete toolchains | complete | if $in.exit_code == 0 { $in.stdout | from json } else { [] }
 }
 
-def "nu-complete winesmith win-versions" [] { ["win7" "win10" "win11"] }
-def "nu-complete winesmith arches" [] { ["win64" "win32"] }
-def "nu-complete winesmith displays" [] { ["none" "xvfb" "host"] }
+# Return supported Windows version names.
+def "nu-complete winesmith win-versions" []: nothing -> list<string> {
+    ["win7" "win10" "win11"]
+}
 
+# Return supported Windows architecture names.
+def "nu-complete winesmith arches" []: nothing -> list<string> {
+    ["win64" "win32"]
+}
+
+# Return supported display modes.
+def "nu-complete winesmith displays" []: nothing -> list<string> {
+    ["none" "xvfb" "host"]
+}
+
+# List all managed Wine prefixes.
 @structured [--json] { from json }
 extern --strict "winesmith env list" [
-    --json          # Output JSON
-    --help(-h)      # Show help
+    --manifest-path: path   # Manifest file to read. Default: nearest winesmith.toml.
+    --json                  # Emit structured JSON output. Default: false.
+    --verbose               # Print detailed diagnostic logs to stderr. Default: false.
+    --quiet                 # Suppress non-essential status messages. Default: false.
+    --help                  # Show help information. Default: false.
 ]: nothing -> table
 
+# List declared tasks from the project manifest.
 @structured [--json] { from json }
 extern --strict "winesmith tasks" [
-    --json          # Output JSON
-    --help(-h)      # Show help
+    --manifest-path: path                                 # Manifest file to read. Default: nearest winesmith.toml.
+    --target: string@"nu-complete winesmith targets"      # Target profile to inspect.
+    --json                                                # Emit structured JSON output. Default: false.
+    --verbose                                             # Print detailed diagnostic logs to stderr. Default: false.
+    --quiet                                               # Suppress non-essential status messages. Default: false.
+    --help                                                # Show help information. Default: false.
 ]: nothing -> table
 
+# Provision the runner, prefix, mounts, symlinks, toolchains, and lockfile.
 extern --strict "winesmith setup" [
-    --target(-t): string@"nu-complete winesmith targets"  # Target profile to provision
-    --all-targets                                         # Provision all declared targets
-    --locked                                              # Enforce winesmith.lock strictly
-    --reinstall                                           # Rebuild prefix and reinstall toolchains
-    --verbose(-v)                                         # Verbose diagnostics
-    --quiet(-q)                                           # Minimal output
-    --help(-h)                                            # Show help
-]
+    --manifest-path: path                                 # Manifest file to read. Default: nearest winesmith.toml.
+    --target: string@"nu-complete winesmith targets"      # Target profile to provision.
+    --all-targets                                         # Provision every declared target profile. Default: false.
+    --locked                                              # Fail if the lockfile is missing or outdated. Default: false.
+    --reinstall                                           # Rebuild prefix settings and reinstall toolchains. Default: false.
+    --verbose                                             # Print detailed diagnostic logs to stderr. Default: false.
+    --quiet                                               # Suppress non-essential status messages. Default: false.
+    --help                                                # Show help information. Default: false.
+]: nothing -> nothing
 
+# Run a declared Wine or Linux host task from the project manifest.
 def --wrapped "winesmith run" [
-    task: string@"nu-complete winesmith tasks"            # Task name from winesmith.toml
-    ...rest                                               # key=val overrides and flags
-] {
+    task: string@"nu-complete winesmith tasks"            # Task name declared in winesmith.toml.
+    ...rest                                               # Variable overrides in key=value form and extra flags.
+]: nothing -> nothing {
     ^winesmith run $task ...$rest
 }
 
+# Execute a Windows command inside Wine with optional ad-hoc overrides.
 def --wrapped "winesmith exec" [
-    --target(-t): string@"nu-complete winesmith targets"  # Target profile from winesmith.toml
-    --win: string@"nu-complete winesmith win-versions"    # Ad-hoc Windows version
-    --arch: string@"nu-complete winesmith arches"         # Ad-hoc architecture
-    --display: string@"nu-complete winesmith displays"    # Display mode
-    --gui                                                 # Shorthand for --display host
-    ...rest                                               # Extra flags and `-- <windows-cmd...>`
-] {
+    --target: string@"nu-complete winesmith targets"      # Target profile from winesmith.toml.
+    --win: string@"nu-complete winesmith win-versions"    # Windows version for the prefix.
+    --arch: string@"nu-complete winesmith arches"         # Windows architecture for the prefix.
+    --display: string@"nu-complete winesmith displays"    # Display mode for Wine execution. Default: "none".
+    --gui                                                 # Forward host display variables. Default: false.
+    ...rest                                               # Extra flags and Windows command arguments after --.
+]: nothing -> nothing {
     mut args = []
     if $target != null { $args = ($args | append ["--target" $target]) }
     if $win != null { $args = ($args | append ["--win" $win]) }

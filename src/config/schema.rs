@@ -665,7 +665,49 @@ pub fn validate_manifest(
         }
     }
 
-    validate_tasks(path, raw_source, &manifest.tasks)?;
+    validate_tasks(path, raw_source, &manifest.tasks, true)?;
+    Ok(())
+}
+
+/// Validates task definitions and dependency graphs (used both per-file and after merging local overrides).
+pub fn validate_merged_tasks(
+    path: &Path,
+    raw_source: Option<&str>,
+    tasks: &BTreeMap<String, TaskSpec>,
+) -> Result<()> {
+    validate_tasks(path, raw_source, tasks, true)
+}
+
+/// Validates a partial override manifest (`winesmith.local.toml`), deferring cross-file task
+/// dependency checks until after merging with `winesmith.toml`.
+pub fn validate_local_manifest(
+    path: &Path,
+    raw_source: Option<&str>,
+    manifest: &RawManifest,
+) -> Result<()> {
+    validate_mounts(path, raw_source, &manifest.mounts)?;
+    validate_symlinks(path, raw_source, &manifest.symlinks)?;
+    validate_toolchains(path, raw_source, &manifest.toolchains)?;
+
+    for (target_name, target) in &manifest.targets {
+        if target_name.trim().is_empty() {
+            return Err(WinesmithError::validation(
+                path.to_path_buf(),
+                raw_source,
+                Some("[targets"),
+                "target name cannot be empty",
+                "empty target name",
+                None,
+            ));
+        }
+        validate_mounts(path, raw_source, &target.mounts)?;
+        validate_symlinks(path, raw_source, &target.symlinks)?;
+        if let Some(tc) = &target.toolchains {
+            validate_toolchains(path, raw_source, tc)?;
+        }
+    }
+
+    validate_tasks(path, raw_source, &manifest.tasks, false)?;
     Ok(())
 }
 
@@ -807,20 +849,24 @@ fn validate_tasks(
     path: &Path,
     raw_source: Option<&str>,
     tasks: &BTreeMap<String, TaskSpec>,
+    check_depends: bool,
 ) -> Result<()> {
     for (name, task) in tasks {
         let mode_count = usize::from(task.run.is_some())
             + usize::from(task.host.is_some())
             + usize::from(!task.steps.is_empty());
 
-        if mode_count == 0 {
+        if mode_count == 0 && task.depends.is_empty() {
             return Err(WinesmithError::validation(
                 path.to_path_buf(),
                 raw_source,
                 Some(name.as_str()),
-                format!("task `{name}` defines no executable command"),
-                "specify `run`, `host`, or `steps`",
-                Some("Add `run = \"...\"`, `host = \"...\"`, or `steps = [...]`.".to_string()),
+                format!("task `{name}` defines no executable command or dependencies"),
+                "specify `run`, `host`, `steps`, or `depends`",
+                Some(
+                    "Add `run = \"...\"`, `host = \"...\"`, `steps = [...]`, or `depends = [...]`."
+                        .to_string(),
+                ),
             ));
         }
 
@@ -838,32 +884,52 @@ fn validate_tasks(
             ));
         }
 
-        for dep in &task.depends {
-            if !tasks.contains_key(dep) {
+        for pattern in &task.forbid_running {
+            if let Err(err) = regex::Regex::new(pattern) {
                 return Err(WinesmithError::validation(
                     path.to_path_buf(),
                     raw_source,
-                    Some(dep.as_str()),
-                    format!("task `{name}` depends on unknown task `{dep}`"),
-                    "unknown dependency task",
-                    None,
+                    Some(pattern.as_str()),
+                    format!("task `{name}` has invalid `forbid_running` regex `{pattern}`: {err}"),
+                    "invalid regular expression",
+                    Some(
+                        "Provide a valid Rust regex pattern, e.g. `(?i)Dungeons.*\\.exe`."
+                            .to_string(),
+                    ),
                 ));
+            }
+        }
+
+        if check_depends {
+            for dep in &task.depends {
+                if !tasks.contains_key(dep) {
+                    return Err(WinesmithError::validation(
+                        path.to_path_buf(),
+                        raw_source,
+                        Some(dep.as_str()),
+                        format!("task `{name}` depends on unknown task `{dep}`"),
+                        "unknown dependency task",
+                        None,
+                    ));
+                }
             }
         }
     }
 
-    // Detect dependency cycles via DFS three-color marking
-    let mut visiting = BTreeSet::new();
-    let mut visited = BTreeSet::new();
-    for task_name in tasks.keys() {
-        detect_task_cycle(
-            path,
-            raw_source,
-            tasks,
-            task_name,
-            &mut visiting,
-            &mut visited,
-        )?;
+    if check_depends {
+        // Detect dependency cycles via DFS three-color marking
+        let mut visiting = BTreeSet::new();
+        let mut visited = BTreeSet::new();
+        for task_name in tasks.keys() {
+            detect_task_cycle(
+                path,
+                raw_source,
+                tasks,
+                task_name,
+                &mut visiting,
+                &mut visited,
+            )?;
+        }
     }
 
     Ok(())

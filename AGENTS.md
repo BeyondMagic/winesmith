@@ -33,6 +33,7 @@
 2. Prefer small, reviewable diffs.
 3. Never commit secrets, personal environment files (`.env`, `winesmith.local.toml`), or build artifacts.
 4. When requirements or architectural boundaries are ambiguous, ask the developer before introducing new patterns or dependencies.
+5. **CLI and Nushell Flag Style:** Declare long flags (`--flag`) only across the Rust CLI and generated Nushell scripts. Every Nushell command, `extern`, and completer MUST follow the signature, plain-word comment, and long-flag rules in [004: Nushell Integration](./documentation/content/feature-record/004-nushell-integration.md).
 
 ### Verification and Testing Rules
 

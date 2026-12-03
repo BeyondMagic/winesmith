@@ -45,6 +45,15 @@ pub fn prepare_runtime(
         apply_adhoc_toolchains(extra_toolchains, &mut config.toolchains)?;
     }
 
+    prepare_runtime_for_config(config, cwd, opts)
+}
+
+/// Provisions runner, prefix, mounts, symlinks, and configured toolchains for an already-loaded `ResolvedConfig`.
+pub fn prepare_runtime_for_config(
+    config: ResolvedConfig,
+    cwd: PathBuf,
+    opts: RuntimeOptions,
+) -> Result<PreparedRuntime> {
     let mut lockfile = if opts.locked {
         Some(Lockfile::load_required(&config.lockfile_path)?)
     } else if config.lockfile_path.is_file() {

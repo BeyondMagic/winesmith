@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{Arg, ArgAction, Args, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
 
 use crate::config::schema::{DisplayMode, WindowsArch, WindowsVersion};
 
@@ -10,7 +10,9 @@ use crate::config::schema::{DisplayMode, WindowsArch, WindowsVersion};
     name = "winesmith",
     version,
     about = "Compile and package Windows 7/10/11 software on Linux via Wine and Proton",
-    propagate_version = true
+    propagate_version = true,
+    disable_help_flag = true,
+    disable_version_flag = true
 )]
 pub struct Cli {
     /// Path to a specific winesmith.toml manifest (defaults to searching upward from cwd)
@@ -18,15 +20,58 @@ pub struct Cli {
     pub manifest_path: Option<PathBuf>,
 
     /// Enable verbose diagnostics on stderr
-    #[arg(short, long, global = true, conflicts_with = "quiet")]
+    #[arg(long, global = true, conflicts_with = "quiet")]
     pub verbose: bool,
 
     /// Suppress non-essential status output
-    #[arg(short, long, global = true, conflicts_with = "verbose")]
+    #[arg(long, global = true, conflicts_with = "verbose")]
     pub quiet: bool,
 
     #[command(subcommand)]
     pub command: Command,
+}
+
+impl Cli {
+    /// Builds the `clap::Command` tree with strict long-flags-only enforcement (no single-dash flags).
+    pub fn build_command() -> clap::Command {
+        let root = Self::command()
+            .arg(
+                Arg::new("help")
+                    .long("help")
+                    .global(true)
+                    .action(ArgAction::Help)
+                    .help("Show help information."),
+            )
+            .arg(
+                Arg::new("version")
+                    .long("version")
+                    .action(ArgAction::Version)
+                    .help("Show version information."),
+            );
+        enforce_long_flags_only(root)
+    }
+
+    /// Parses process arguments using the long-flags-only command tree.
+    pub fn parse_strict() -> Self {
+        let matches = Self::build_command().get_matches();
+        Self::from_arg_matches(&matches).unwrap_or_else(|err| err.exit())
+    }
+
+    /// Parses explicit arguments using the long-flags-only command tree (for tests).
+    pub fn try_parse_strict<I, T>(itr: I) -> std::result::Result<Self, clap::Error>
+    where
+        I: IntoIterator<Item = T>,
+        T: Into<std::ffi::OsString> + Clone,
+    {
+        let matches = Self::build_command().try_get_matches_from(itr)?;
+        Self::from_arg_matches(&matches)
+    }
+}
+
+fn enforce_long_flags_only(cmd: clap::Command) -> clap::Command {
+    cmd.disable_help_flag(true)
+        .disable_version_flag(true)
+        .mut_subcommands(enforce_long_flags_only)
 }
 
 #[derive(Debug, Subcommand)]
@@ -91,7 +136,7 @@ pub struct InitArgs {
 #[derive(Debug, Args)]
 pub struct TargetOverrideFlags {
     /// Target profile declared under [targets.<name>]
-    #[arg(short, long, value_name = "NAME")]
+    #[arg(long, value_name = "NAME")]
     pub target: Option<String>,
 
     /// Override runner spec (e.g. kron4ek:10.0-staging-amd64-wow64, system, proton, ge-proton:<tag>)
@@ -115,7 +160,7 @@ pub struct TargetOverrideFlags {
     pub gui: bool,
 
     /// Override a template variable (repeatable KEY=VALUE)
-    #[arg(short = 'D', long = "var", value_name = "KEY=VALUE")]
+    #[arg(long = "var", value_name = "KEY=VALUE")]
     pub vars: Vec<String>,
 }
 
@@ -185,7 +230,7 @@ pub struct ShellArgs {
 #[derive(Debug, Args)]
 pub struct DoctorArgs {
     /// Target profile to audit
-    #[arg(short, long, value_name = "NAME")]
+    #[arg(long, value_name = "NAME")]
     pub target: Option<String>,
 
     /// Emit structured JSON to stdout
@@ -278,7 +323,7 @@ pub struct ConfigArgs {
 #[derive(Debug, Args)]
 pub struct TasksArgs {
     /// Target profile whose resolved task commands should be shown
-    #[arg(short, long, value_name = "NAME")]
+    #[arg(long, value_name = "NAME")]
     pub target: Option<String>,
 
     /// Emit task list as JSON to stdout

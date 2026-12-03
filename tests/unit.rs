@@ -10,6 +10,8 @@ mod prefix;
 mod recipe;
 #[path = "unit/runner.rs"]
 mod runner;
+#[path = "unit/tasks.rs"]
+mod tasks;
 #[path = "unit/template_and_paths.rs"]
 mod template_and_paths;
 #[path = "unit/validation.rs"]

@@ -14,7 +14,7 @@ use crate::config::schema::{
     PrefixSection, RawManifest, ResolvedConfig, ResolvedPrefix, ResolvedRunner, ResolvedWindows,
     RunnerKind, RunnerSection, TargetOverride, TaskSpec, ToolchainsSection, UserConfig,
     WindowsArch, WindowsSection, WindowsVersion, parse_var_override, toml_to_json,
-    validate_manifest,
+    validate_local_manifest, validate_manifest, validate_merged_tasks,
 };
 use crate::config::template::{expand_tilde, normalize_lexical};
 use crate::error::{Result, WinesmithError};
@@ -270,8 +270,9 @@ pub fn load(options: &LoadOptions) -> Result<ResolvedConfig> {
     let local_candidate = project_root.join(LOCAL_MANIFEST_FILENAME);
     let local_manifest_path = if local_candidate.is_file() {
         let local_manifest =
-            load_validated_manifest(&local_candidate, "reading local manifest override")?;
+            load_validated_local_manifest(&local_candidate, "reading local manifest override")?;
         state.apply_manifest(&local_manifest);
+        validate_merged_tasks(&local_candidate, None, &state.tasks)?;
         Some(local_candidate)
     } else {
         None
@@ -400,6 +401,18 @@ fn load_validated_manifest(path: &Path, action: &str) -> Result<RawManifest> {
     let parsed: RawManifest = toml::from_str(&raw)
         .map_err(|err| WinesmithError::from_toml_de(path.to_path_buf(), raw.clone(), &err))?;
     validate_manifest(path, Some(&raw), &parsed)?;
+    Ok(parsed)
+}
+
+fn load_validated_local_manifest(path: &Path, action: &str) -> Result<RawManifest> {
+    let raw = std::fs::read_to_string(path).map_err(|source| WinesmithError::Io {
+        action: action.to_string(),
+        path: path.to_path_buf(),
+        source,
+    })?;
+    let parsed: RawManifest = toml::from_str(&raw)
+        .map_err(|err| WinesmithError::from_toml_de(path.to_path_buf(), raw.clone(), &err))?;
+    validate_local_manifest(path, Some(&raw), &parsed)?;
     Ok(parsed)
 }
 

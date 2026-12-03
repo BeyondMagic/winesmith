@@ -8,3 +8,5 @@ mod prefix_lifecycle;
 mod recipes;
 #[path = "integration/runner_http.rs"]
 mod runner_http;
+#[path = "integration/tasks.rs"]
+mod tasks;

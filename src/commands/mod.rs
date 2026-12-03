@@ -1,5 +1,6 @@
 pub mod env;
 pub mod exec;
+pub mod run;
 pub mod runner;
 pub mod setup;
 pub mod shell;
@@ -19,7 +20,7 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Setup(args) => {
             setup::run(cli.manifest_path.as_deref(), &args, cli.verbose, cli.quiet)
         }
-        Command::Run(_) => unimplemented_phase("run", "Phase 6"),
+        Command::Run(args) => run::run(cli.manifest_path.as_deref(), &args, cli.verbose, cli.quiet),
         Command::Exec(args) => exec::run(cli.manifest_path, &args, cli.verbose, cli.quiet),
         Command::Shell(args) => shell::run(cli.manifest_path, &args, cli.verbose, cli.quiet),
         Command::Doctor(_) => unimplemented_phase("doctor", "Phase 7"),
