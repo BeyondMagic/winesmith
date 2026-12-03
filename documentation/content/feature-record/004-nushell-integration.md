@@ -4,31 +4,31 @@ icon: lucide/terminal
 
 # 004: Nushell Integration
 
-- **Status:** Accepted
+- **Status:** Developed
 - **Date:** 2026-12-02
 - **Author(s):** João V. Farias
 - **Traces to:** [ADR-006 Category 8](../decision-record/006-requirements.md) and [ADR-010](../decision-record/010-ux-paradigm.md)
 
 ## Context
 
-Static `clap_complete` scripts only complete fixed subcommand names and flags. They cannot complete project-specific tasks from `winesmith.toml`, target names, or managed prefixes, and they break when Nushell parses arbitrary Windows flags passed to `winesmith exec` or `key=val` arguments passed to `winesmith run`. Modern Nushell (`0.117+`) provides `extern --strict`, `@structured`, `def --wrapped`, and `$nu.user-autoload-dirs`, allowing `winesmith` to feel native inside Nushell.
+Static `clap_complete` scripts complete fixed command flags, yet they cannot query dynamic tasks, targets, variables, or managed prefixes from `winesmith.toml`. They also reject arbitrary Windows `/flag` switches on `winesmith exec` and positional `KEY=VALUE` variables on `winesmith run` inside Nushell. Nushell `0.117+` provides `extern --strict`, `@structured`, `def --wrapped`, and `$nu.user-autoload-dirs` to support parse-time checking, structured pipelines, and dynamic project completion together.
 
 ## Benchmark
 
-- **Generic `clap_complete_nushell`:** Generates basic `extern` signatures, yet lacks dynamic project completers, `@structured` auto-decoding, and `def --wrapped` passthrough handling for arbitrary external flags.
-- **Native Nushell 0.117 externs (`@structured`, `--strict`, `def --wrapped`):** Gives parse-time typo checks on fixed commands, clean human tables in interactive terminal output, automatic structured tables when piped, and frictionless argument forwarding for passthrough commands.
+Generic `clap_complete_nushell` outputs lack `@structured` JSON decoding, `def --wrapped` flag passthrough, and local project completers. Writing native `winesmith` externs and wrappers keeps interactive terminal output readable while letting piped commands (`winesmith env list | where windows == "win7"`) work on Nushell tables directly.
 
-## Interaction Flow
+## Interaction flow
 
-1. User runs `winesmith completions install nu` once (or redirects `winesmith completions nu` manually).
-2. `winesmith` writes the generated script to `$XDG_CONFIG_HOME/nushell/autoload/winesmith.nu` (default `~/.config/nushell/autoload/winesmith.nu`).
-3. When the user types in Nushell:
-   - Fixed-flag subcommands (`setup`, `init`, `shell`, `doctor`, `env *`, `runner *`, `config`, `tasks`, `completions`) are checked at parse time by `extern --strict`.
-   - Query subcommands (`env list`, `env inspect`, `runner list`, `runner detect`, `tasks`, `config`, `doctor`) print human tables in the terminal, and automatically inject `--json` and decode via `{ from json }` when piped (`winesmith env list | where windows == "win7"`).
-   - Passthrough subcommands (`winesmith run` and `winesmith exec`) use `def --wrapped` so Windows `/flag` switches, `--` operands, and `key=val` overrides pass directly to `^winesmith` without parse errors while keeping tab completion.
-   - Pressing `TAB` on dynamic arguments calls hidden `winesmith __complete <kind>`, which reads local `winesmith.toml` or XDG stores in under 50 ms and returns JSON `[{value, description}]` records.
+Autoload setup, typed parsing, structured piping, and dynamic tab completion operate across four steps:
 
-## Visual Design
+1. Run `winesmith completions install nu` once to write `$XDG_CONFIG_HOME/nushell/autoload/winesmith.nu` (default `~/.config/nushell/autoload/winesmith.nu`, or `--path <FILE>`).
+2. Restart Nushell or source the file so fixed subcommands (`init`, `setup`, `shell`, `doctor`, `env *`, `runner *`, `config`, `tasks`, `completions`) validate flags at parse time via `extern --strict`.
+3. Pipe any of the seven query commands (`doctor`, `env list`, `env inspect`, `runner list`, `runner detect`, `config`, `tasks`) directly into Nushell filters. The `@structured [--json] { from json }` attribute injects `--json` and parses `stdout` into a table or record automatically.
+4. Use `def --wrapped` on `winesmith run` and `winesmith exec` so Windows `/flags`, `--` operands, and `KEY=VALUE` arguments forward untouched to `^winesmith`, while pressing `TAB` calls hidden `winesmith __complete <kind>`.
+
+## Visual design
+
+This diagram shows how commands typed inside Nushell route through strict externs, `@structured` auto-decoding, wrapped passthroughs, and local `__complete` lookups:
 
 ```mermaid
 flowchart LR
@@ -44,17 +44,19 @@ flowchart LR
 
 ## Implementation
 
-### Command Signature and Style Rules
+### Command signature and style rules
 
-All `winesmith` CLI options and every command, `extern`, and completer emitted by `winesmith completions nu` MUST obey these formatting and clarity rules:
+Every `winesmith` CLI flag and every command, `extern`, and completer emitted by `winesmith completions nu` MUST obey five rules:
 
-1. **Explicit Type Signatures:** Every Nushell command and `extern` MUST declare an `input -> output` type signature. Write `nothing` when no value is consumed or returned, write the concrete return type (`table`, `record`, `list<string>`, `string`), and use `any` only when the output type cannot be known ahead of time.
-2. **One Argument Per Line:** Place each parameter and flag on its own line with its type after `:` and an inline `#` comment on the same line explaining its purpose without repeating the parameter name.
-3. **Long Flags Only:** Declare flags exclusively in two-dash long form (`--all`, `--force`, `--target`, `--verbose`, `--quiet`, `--help`). Single-dash short flags (`-a`, `-f`, `-t`, `-v`, `-q`, `-h`) MUST NOT be declared in the Rust CLI or in generated Nushell signatures.
-4. **Clear, Consistent Vocabulary:** Use plain words with one meaning consistently across every command (for example, write "directory" rather than "dir", and "file to read" rather than "source").
-5. **Comment Shape:** Put one space between the argument and `#`, begin with a capital letter, end with a period, keep the comment on a single line, and append `Default: <value>.` at the end when a default exists.
+1. Declare explicit `input -> output` types on every `def` and `extern`. Write `nothing` when no value is consumed or returned, write the concrete output type (`table`, `record`, `list<string>`, `string`), and write `any` only when unknowable.
+2. Put each positional parameter and flag on its own line with its type after `:` and an inline `#` comment explaining its purpose without repeating the parameter name.
+3. Declare long two-dash flags exclusively (`--all-targets`, `--force`, `--target`, `--verbose`, `--quiet`, `--help`) and forbid single-dash short flags (`-t`, `-v`, `-q`, `-D`, `-h`) across both the Rust CLI and generated Nushell definitions.
+4. Use clear, consistent nouns and phrases across every command (`directory` rather than `dir`, `manifest file to read` rather than `source`).
+5. Place one space between the argument and `#`, start comments with a capital letter, end every comment with a period, keep comments on one line, and append `Default: <value>.` when a default exists.
 
-### Emitted Nushell Pattern (`winesmith completions nu`)
+### Generated Nushell excerpt
+
+Below is a representative slice of the script emitted by `winesmith completions nu` (`src/completions/mod.rs`):
 
 ```nu
 # Return project task names and descriptions for tab completion.
@@ -62,114 +64,67 @@ def "nu-complete winesmith tasks" []: nothing -> table {
     ^winesmith __complete tasks | complete | if $in.exit_code == 0 { $in.stdout | from json } else { [] }
 }
 
-# Return project target names for tab completion.
+# Return project target profile names for tab completion.
 def "nu-complete winesmith targets" []: nothing -> table {
     ^winesmith __complete targets | complete | if $in.exit_code == 0 { $in.stdout | from json } else { [] }
 }
 
-# Return managed prefix names for tab completion.
-def "nu-complete winesmith envs" []: nothing -> table {
-    ^winesmith __complete envs | complete | if $in.exit_code == 0 { $in.stdout | from json } else { [] }
-}
-
-# Return installed and detected runner identifiers for tab completion.
-def "nu-complete winesmith runners" []: nothing -> table {
-    ^winesmith __complete runners | complete | if $in.exit_code == 0 { $in.stdout | from json } else { [] }
-}
-
-# Return built-in toolchain prefixes for tab completion.
-def "nu-complete winesmith toolchains" []: nothing -> table {
-    ^winesmith __complete toolchains | complete | if $in.exit_code == 0 { $in.stdout | from json } else { [] }
-}
-
-# Return supported Windows version names.
-def "nu-complete winesmith win-versions" []: nothing -> list<string> {
-    ["win7" "win10" "win11"]
-}
-
-# Return supported Windows architecture names.
-def "nu-complete winesmith arches" []: nothing -> list<string> {
-    ["win64" "win32"]
-}
-
-# Return supported display modes.
-def "nu-complete winesmith displays" []: nothing -> list<string> {
-    ["none" "xvfb" "host"]
-}
-
-# List all managed Wine prefixes.
+# List all managed Wine prefix directories.
 @structured [--json] { from json }
 extern --strict "winesmith env list" [
-    --manifest-path: path   # Manifest file to read. Default: nearest winesmith.toml.
-    --json                  # Emit structured JSON output. Default: false.
-    --verbose               # Print detailed diagnostic logs to stderr. Default: false.
-    --quiet                 # Suppress non-essential status messages. Default: false.
-    --help                  # Show help information. Default: false.
+    --manifest-path: path # Manifest file to read. Default: nearest winesmith.toml.
+    --json # Emit structured JSON output. Default: false.
+    --verbose # Print detailed diagnostic logs to stderr. Default: false.
+    --quiet # Suppress non-essential status messages. Default: false.
+    --help # Show help information. Default: false.
 ]: nothing -> table
 
-# List declared tasks from the project manifest.
-@structured [--json] { from json }
-extern --strict "winesmith tasks" [
-    --manifest-path: path                                 # Manifest file to read. Default: nearest winesmith.toml.
-    --target: string@"nu-complete winesmith targets"      # Target profile to inspect.
-    --json                                                # Emit structured JSON output. Default: false.
-    --verbose                                             # Print detailed diagnostic logs to stderr. Default: false.
-    --quiet                                               # Suppress non-essential status messages. Default: false.
-    --help                                                # Show help information. Default: false.
-]: nothing -> table
-
-# Provision the runner, prefix, mounts, symlinks, toolchains, and lockfile.
+# Provision the runner, prefix directory, mounts, symlinks, toolchains, and lockfile.
 extern --strict "winesmith setup" [
-    --manifest-path: path                                 # Manifest file to read. Default: nearest winesmith.toml.
-    --target: string@"nu-complete winesmith targets"      # Target profile to provision.
-    --all-targets                                         # Provision every declared target profile. Default: false.
-    --locked                                              # Fail if the lockfile is missing or outdated. Default: false.
-    --reinstall                                           # Rebuild prefix settings and reinstall toolchains. Default: false.
-    --verbose                                             # Print detailed diagnostic logs to stderr. Default: false.
-    --quiet                                               # Suppress non-essential status messages. Default: false.
-    --help                                                # Show help information. Default: false.
+    --manifest-path: path # Manifest file to read. Default: nearest winesmith.toml.
+    --target: string@"nu-complete winesmith targets" # Target profile to provision.
+    --all-targets # Provision every declared target profile. Default: false.
+    --locked # Fail when winesmith.lock is missing or outdated. Default: false.
+    --reinstall # Rebuild prefix settings and reinstall toolchains. Default: false.
+    --verbose # Print detailed diagnostic logs to stderr. Default: false.
+    --quiet # Suppress non-essential status messages. Default: false.
+    --help # Show help information. Default: false.
 ]: nothing -> nothing
 
 # Run a declared Wine or Linux host task from the project manifest.
 def --wrapped "winesmith run" [
-    task: string@"nu-complete winesmith tasks"            # Task name declared in winesmith.toml.
-    ...rest                                               # Variable overrides in key=value form and extra flags.
-]: nothing -> nothing {
-    ^winesmith run $task ...$rest
-}
-
-# Execute a Windows command inside Wine with optional ad-hoc overrides.
-def --wrapped "winesmith exec" [
-    --target: string@"nu-complete winesmith targets"      # Target profile from winesmith.toml.
-    --win: string@"nu-complete winesmith win-versions"    # Windows version for the prefix.
-    --arch: string@"nu-complete winesmith arches"         # Windows architecture for the prefix.
-    --display: string@"nu-complete winesmith displays"    # Display mode for Wine execution. Default: "none".
-    --gui                                                 # Forward host display variables. Default: false.
-    ...rest                                               # Extra flags and Windows command arguments after --.
+    task?: string@"nu-complete winesmith tasks" # Task name declared in winesmith.toml.
+    --manifest-path: path # Manifest file to read. Default: nearest winesmith.toml.
+    --target: string@"nu-complete winesmith targets" # Target profile to execute.
+    --all-targets # Execute the task across every declared target profile. Default: false.
+    --locked # Fail when winesmith.lock is missing or outdated. Default: false.
+    ...rest: string@"nu-complete winesmith task-vars" # Variable overrides in key=value form and extra flags.
 ]: nothing -> nothing {
     mut args = []
+    if $manifest_path != null { $args = ($args | append ["--manifest-path" $manifest_path]) }
     if $target != null { $args = ($args | append ["--target" $target]) }
-    if $win != null { $args = ($args | append ["--win" $win]) }
-    if $arch != null { $args = ($args | append ["--arch" $arch]) }
-    if $display != null { $args = ($args | append ["--display" $display]) }
-    if $gui { $args = ($args | append "--gui") }
-    ^winesmith exec ...$args ...$rest
+    if $all_targets { $args = ($args | append "--all-targets") }
+    if $locked { $args = ($args | append "--locked") }
+    if $task != null { $args = ($args | append $task) }
+    ^winesmith run ...$args ...$rest
 }
 ```
 
-### Hidden Completion Provider (`winesmith __complete <kind>`)
+### Dynamic completion provider
 
-Supported `<kind>` values:
+`winesmith __complete <kind>` reads only local manifests and XDG state directories without network requests or Wine launches across six categories:
 
-- `tasks`: Declared tasks from nearest `winesmith.toml` (`value`, `description`).
-- `task-vars`: Declared `[vars]` keys formatted as `<key>=` with default value in `description`.
-- `targets`: Declared `[targets.*]` names with resolved `(windows.version, windows.arch)` in `description`.
-- `envs`: Existing prefix names under `$XDG_DATA_HOME/winesmith/prefixes/`.
-- `runners`: Installed runner identifiers under `$XDG_DATA_HOME/winesmith/runners/` plus detected local runners.
-- `toolchains`: Built-in recipes (`dotnet@`, `python@`, `inno@`, `nsis@`).
+- `tasks` lists declared task names and descriptions from the nearest `winesmith.toml`.
+- `task-vars` lists `[vars]` keys formatted as `<key>=` with their default value in `description`.
+- `targets` lists `[targets.*]` names alongside each target's resolved Windows version and architecture.
+- `envs` lists managed prefix directories found under `$XDG_DATA_HOME/winesmith/prefixes/`.
+- `runners` lists installed portable runners, detected system Wine and Proton installations, and the default Kron4ek tag.
+- `toolchains` lists built-in ad-hoc recipe prefixes (`dotnet@`, `python@`, `inno@`, `nsis@`).
 
-### Edge Cases and Constraints
+### Edge cases and constraints
 
-- `winesmith __complete` MUST never fail noisily when run outside a `winesmith.toml` directory; it returns `[]` with exit code `0`.
-- Integration tests MUST execute `nu --commands "source <generated_file>"` whenever `nu` is available on the machine so broken signatures or Nushell syntax regressions fail CI immediately.
-- Users can bypass `extern` or `@structured` at any time using Nushell's caret prefix (`^winesmith ...`).
+Automated tests enforce three invariants on the generated script and completion subcommand:
+
+- Invoking `winesmith __complete` outside a project directory MUST exit `0` and emit `[]` with empty `stderr`.
+- Integration tests run `source <generated_file>` directly inside host `nu` whenever available and check `@structured` piping plus `extern --strict` rejection of short flags.
+- Callers can bypass wrappers and `@structured` decoding at any time with `^winesmith ...`.

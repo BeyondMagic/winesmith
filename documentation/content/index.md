@@ -4,35 +4,37 @@ icon: lucide/book-open
 
 # Introduction
 
-`winesmith` is a standalone Rust command-line tool for Linux developers and CI runners who need to compile, test, and package Windows 7, 10, and 11 software inside Wine or Proton without maintaining a virtual machine.
+`winesmith` is a standalone Rust CLI for Linux developers and CI runners that compiles, tests, and packages Windows 7, 10, and 11 software inside Wine or Proton without a virtual machine.
 
-It automates pinned portable runner downloads, reproducible Wine prefix creation, declarative toolchain recipes (`.NET SDK`, Windows Python, Inno Setup, NSIS, and custom installers), hybrid Wine and Linux host tasks declared in `winesmith.toml`, and native Nushell completions with structured output.
+`winesmith` downloads pinned portable Wine runners, initializes reproducible Windows prefixes, and installs Windows toolchains from declarative specs. It executes hybrid Wine and Linux host tasks from `winesmith.toml` and provides native Nushell signatures, `@structured` output, and dynamic completions.
 
-## Documentation Layout
+## Documentation layout
 
-The documentation is divided into four areas:
+The site organizes project knowledge across four sections:
 
-- **[Glossary](./glossary.md):** Definitions for domain, Wine, build-tooling, and governance terminology rendered automatically as tooltips across pages.
-- **[Decision Record](./decision-record/index.md):** Product, architectural, legal, operational, and UX decisions recording context, constraints, alternatives, and consequences.
-- **[Feature Record](./feature-record/index.md):** Specifications, interaction flows, schemas, and implementation constraints for each core subsystem.
-- **[Metrics & Results](./management/metrics.md):** Quantitative measurement framework following ISO/IEC 15939 and PSM for commit velocity, code churn, and task distribution.
+- The [Glossary](./glossary.md) centralizes Wine, build-system, and engineering definitions used for automatic tooltips across pages.
+- The [Decision Record](./decision-record/index.md) captures product, architectural, legal, operational, and UX decisions alongside constraints and considered alternatives.
+- The [Feature Record](./feature-record/index.md) details interaction flows, schemas, and implementation constraints for each subsystem.
+- [Metrics & Results](./management/metrics.md) tracks commit velocity, code churn, and issue assignments per ISO/IEC 15939 and PSM.
 
-## Engineering Workflow
+## Engineering workflow
 
-1. **Explicit Decisions First:** Capture architecture choices, runner defaults, requirements, and licensing in a [Decision Record](./decision-record/index.md) before writing subsystem code.
-2. **Normative Language:** Specifications use [RFC 2119](./glossary.md#rfc-2119) keywords (`MUST`, `SHOULD`, `MAY`) to distinguish mandatory invariants from optional behaviors.
-3. **Verified Changes:** Every documentation update MUST pass `zensical build --clean` with zero warnings, and every code change MUST satisfy Rust formatting, `clippy -D warnings`, and test gates before merging.
+Three working practices keep specifications and code aligned:
 
-## Local Documentation Preview
+1. Record architecture choices, runner defaults, requirements, and licensing in a [Decision Record](./decision-record/index.md) before writing subsystem code.
+2. Interpret capitalized requirement keywords (`MUST`, `SHOULD`, `MAY`) per [RFC 2119](./glossary.md#rfc-2119) so mandatory invariants stay distinct from optional behavior.
+3. Verify every change before merging with `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --all-targets`, and `zensical build --clean`.
 
-Run the Zensical preview server from `documentation/`:
+## Local documentation preview
+
+Serve the documentation locally with live reload from `documentation/`:
 
 ```sh
 cd documentation
 zensical serve
 ```
 
-Build static HTML into `documentation/site/`:
+Compile the static HTML output into `documentation/site/`:
 
 ```sh
 cd documentation

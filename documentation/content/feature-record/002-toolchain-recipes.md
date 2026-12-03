@@ -4,35 +4,35 @@ icon: lucide/package
 
 # 002: Toolchain Recipes and Lockfile
 
-- **Status:** Accepted
+- **Status:** Developed
 - **Date:** 2026-12-02
 - **Author(s):** João V. Farias
 - **Traces to:** [ADR-006 Categories 1 and 5](../decision-record/006-requirements.md)
 
 ## Context
 
-Installing Windows SDKs inside Wine manually involves finding direct download links, working around interactive MSI/EXE wizards, wiring `PATH` and cache variables, and patching broken tools. This feature provides declarative built-in recipes for common v1 toolchains (`.NET SDK`, Windows Python, Inno Setup, NSIS), a generic installer primitive for arbitrary SDKs, and SHA-256 lockfile pinning via `winesmith.lock`.
+Installing Windows SDKs inside Wine by hand requires tracking direct installer URLs, bypassing GUI wizards, setting `PATH` and shared cache directories, and repairing upstream quirks. Built-in recipes automate common Windows SDKs and packagers alongside a generic installer primitive and SHA-256 lockfile verification.
 
 ## Benchmark
 
-- **Scoop / Chocolatey:** Convenient on native Windows, yet introduces extra PowerShell bootstrap layers inside Wine and breaks offline reproducibility when upstream manifests shift.
-- **Cargo / uv lockfiles:** Separate human-readable intent (`winesmith.toml`) from exact pinned URLs and SHA-256 hashes (`winesmith.lock`) enforced in CI with `--locked`.
+Two packaging ecosystems guided recipe inputs and lockfile separation:
 
-## Interaction Flow
+- Windows package managers such as Scoop and Chocolatey simplify interactive setup on Windows, yet add PowerShell bootstrap overhead inside Wine and lack CI-enforced SHA-256 lockfiles for downloads.
+- Cargo and `uv` separate declared dependencies (`winesmith.toml`) from resolved URLs and hashes (`winesmith.lock`) so CI can check artifacts under `--locked`.
 
-1. Inspect `[toolchains]` for the active target (merging default toolchains with `[targets.<name>].toolchains` overrides).
-2. Check compatibility rules and emit warnings for known OS mismatches (for example, `.NET 8+` or `Python 3.9+` targeting `win7`).
-3. Resolve concrete download URLs and expected SHA-256 digests:
-   - Under `--locked`, require exact entries in `winesmith.lock` and abort if missing or mismatched.
-   - Otherwise, resolve missing entries and write updated URLs and SHA-256 hashes into `winesmith.lock`.
-4. For each recipe not yet recorded as current in `winesmith-state.json`:
-   - Fetch artifact into `$XDG_CACHE_HOME/winesmith/downloads/` and verify SHA-256.
-   - Extract archive (`.zip`, `.tar.xz`, `.tar.gz`, `.7z`) into `drive_c` or run silent `.msi` / `.exe` installation.
-   - Register Windows `PATH` segments, environment variables, DLL overrides, and optional `winetricks` verbs.
-   - Run recipe-specific steps (such as `dotnet tool install`, `dotnet new install`, `pip install`) and user-defined Wine or Host `post_install` hooks.
-   - Record recipe version and digest in `winesmith-state.json`.
+## Interaction flow
 
-## Visual Design
+Toolchain provisioning runs inside an exclusive prefix lock in five stages:
+
+1. Merge default `[toolchains]` settings with any `[targets.<name>].toolchains` or `--toolchain` CLI overrides.
+2. Check Windows OS compatibility rules and print warnings on `stderr` when `win7` pairs with incompatible versions (`.NET 7+`, `Python 3.9+`, or `Inno Setup 7+`).
+3. Resolve download URLs and SHA-256 hashes from `winesmith.lock` (failing with exit code `3` under `--locked` if missing or mismatched with inline manifest `sha256` fields).
+4. Execute optional `winetricks -q <verb>` entries once per prefix state.
+5. Download uncached SDKs into `$XDG_CACHE_HOME/winesmith/downloads/` and verify SHA-256 checksums before unpacking `.zip`, `.nupkg`, `.tar.xz`, `.tar.gz`, or `.7z` archives or running `.msi`/`.exe` installers. Save `PATH`, environment variables, DLL overrides, registry entries, and `post_install` signatures to `winesmith-state.json`, and update `winesmith.lock` when unlocked.
+
+## Visual design
+
+The flowchart below traces toolchain declarations through compatibility warnings, cache lookup, archive extraction or installation, and state updates:
 
 ```mermaid
 flowchart LR
@@ -40,7 +40,7 @@ flowchart LR
     Lock["winesmith.lock (--locked)"] --> Resolve["Resolve URL + SHA-256"]
     Compat --> Resolve
     Resolve --> Cache["Download & Verify Cache"]
-    Cache --> Apply["Extract / Silent Install"]
+    Cache --> Apply["Extract / Unattended Install"]
     Apply --> Env["Register PATH, Env & DLL Overrides"]
     Env --> Hooks["Run Wine / Host post_install Hooks"]
     Hooks --> State["Update winesmith-state.json & winesmith.lock"]
@@ -48,34 +48,43 @@ flowchart LR
 
 ## Implementation
 
-### Built-In v1 Recipes
+### Built-in v1 recipes
 
-| Recipe | Artifacts and Provisioning | Default Environment and Cache |
+Four built-in recipes cover common compilation and Windows packaging toolchains:
+
+| Recipe | Artifacts and steps | Registered Windows `PATH` and env |
 | :--- | :--- | :--- |
-| `dotnet` | Official `dotnet-sdk-<ver>-win-x64.zip` / `win-x86.zip`, `templates = [...]`, `tools = [...]` | `DOTNET_ROOT=C:\dotnet`, `DOTNET_CLI_TELEMETRY_OPTOUT=1`, optional shared host `NUGET_PACKAGES` (`~/.nuget/packages`) |
-| `python` | Portable Windows Python (`win-amd64` / `win32`), `pip` bootstrap, declarative `packages = [...]` | `PATH` includes `C:\python` and `C:\python\Scripts`, shared `PIP_CACHE_DIR` |
-| `inno` | Inno Setup unpacked or installed with `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` | `PATH` includes `ISCC.exe` directory |
-| `nsis` | Portable NSIS zip extracted into `C:\tools\nsis` | `PATH` includes `makensis.exe` directory |
+| `dotnet` | Official `dotnet-sdk-<ver>-win-x64.zip` or `win-x86.zip`, `templates = [...]`, and global `tools = [...]` (`install` with `update` fallback). | `C:\dotnet` and user `.dotnet\tools` on `PATH`, `DOTNET_ROOT=C:\dotnet`, telemetry disabled, optional host `~/.nuget/packages` mapped to `NUGET_PACKAGES`. |
+| `python` | Portable NuGet `.nupkg` (`python` or `pythonx86`) extracting `tools/` into `C:\python`, `ensurepip`, and `pip install` for `packages`. | `C:\python` and `C:\python\Scripts` on `PATH`, `PYTHONUTF8=1`, shared `PIP_CACHE_DIR`. |
+| `inno` | GitHub release installer (`innosetup-<ver>.exe` for v6, `-x64`/`-x86` for v7+) run with `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /DIR=C:\tools\inno`. | `C:\tools\inno` on `PATH` for `ISCC.exe`. |
+| `nsis` | Portable SourceForge `nsis-<ver>.zip` unpacked into `C:\tools\nsis` with its top wrapper directory stripped. | `C:\tools\nsis` on `PATH` for `makensis.exe`. |
 
-### Generic Custom Recipe Schema
+### Generic custom recipe schema
+
+Any SDK or runtime installer unavailable as a built-in recipe can be declared under `[toolchains.custom.<name>]` using either `extract_to` or `installer_args`:
 
 ```toml
 [toolchains.custom.my_sdk]
 url = "https://example.com/my-sdk-1.2.zip"
 sha256 = "0123456789abcdef..."
 extract_to = "C:\\tools\\my-sdk"
-# installer_args = ["/VERYSILENT", "/NORESTART"]  # used for .exe/.msi instead of extract_to
+# installer_args = ["/VERYSILENT", "/NORESTART"]  # used for .exe or .msi instead of extract_to
 path = ["C:\\tools\\my-sdk\\bin"]
 env = { MY_SDK_HOME = "C:\\tools\\my-sdk" }
 dll_overrides = { "msvcp140" = "native,builtin" }
+registry = [
+  { key = "HKCU\\Software\\MySdk", value = "Version", kind = "REG_SZ", data = "1.2" }
+]
 winetricks = []
 post_install = [
   { wine = "my-sdk-tool --init" },
-  { host = "python3 scripts/patch.py {{ prefix_drive_c }}/tools/my-sdk/tool.dll" }
+  { host = "python3 scripts/patch.py '{{ prefix_drive_c }}/tools/my-sdk/tool.dll'" }
 ]
 ```
 
-### Lockfile Schema (`winesmith.lock`)
+### Lockfile schema
+
+`winesmith setup` records the resolved runner and every recipe artifact in `winesmith.lock`:
 
 ```toml
 lock_version = 1
@@ -94,7 +103,10 @@ url = "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.403/dotnet-sdk-10.0.4
 sha256 = "..."
 ```
 
-### Edge Cases and Constraints
+### Edge cases and constraints
 
-- Recipes MUST be idempotent: re-running `winesmith setup` skips already-satisfied recipes unless version, URL, SHA-256, or `--reinstall` changes.
-- Custom recipes that omit `sha256` record the downloaded digest in `winesmith.lock` on first `setup` so subsequent `--locked` CI runs fail if upstream mutates the file.
+Recipe execution skips redundant work while keeping `--locked` verification strict:
+
+- Re-running `winesmith setup` skips already-installed recipes unless version, URL, SHA-256, completed hook signature, or `--reinstall` changes.
+- Locked runs check `winesmith.lock` entries even when a prefix already contains the recipe files, aborting if a lockfile checksum changed.
+- `provision_all` runs internal Wine commands via `run_in_wine_unlocked` while holding the exclusive `PrefixLock` so child Wine calls never deadlock on a nested shared flock.

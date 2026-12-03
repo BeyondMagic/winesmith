@@ -4,9 +4,11 @@ icon: lucide/milestone
 
 # Decision Record
 
-Technical, architectural, product, operational, legal, and UX decisions for `winesmith`, along with the constraints and reasoning behind them, are documented here.
+All architectural, product, operational, legal, and interface decisions for `winesmith` are collected below with their constraints and considered alternatives.
 
-## Recorded Decisions
+## Recorded decisions
+
+The table below lists every Decision Record in the repository along with its classification and current approval status:
 
 | ID  | Date       | Decision                                           | Type         | Status   |
 | :-- | :--------- | :------------------------------------------------- | :----------- | :------- |
@@ -24,22 +26,24 @@ Technical, architectural, product, operational, legal, and UX decisions for `win
 | 011 | 2026-12-02 | [Testing Strategy](./011-testing-strategy.md)      | Operational  | Accepted |
 | 012 | 2026-12-02 | [CI/CD and Tooling](./012-ci-cd-and-tooling.md)    | Operational  | Accepted |
 
-## Legend
+## Status definitions
 
-### Status
+Each record carries one of the five lifecycle states listed below:
 
-- **Planned**: template of a decision record before project-specific changes;
-- **Proposed**: the decision is under discussion and has not been finalized yet;
-- **Accepted**: the decision has been made and guides implementation;
-- **Rejected**: the decision was evaluated or found inapplicable and was not adopted;
-- **Deprecated**: the decision was once accepted and is no longer active.
+- `Planned` marks an unedited template copy before project-specific decisions are recorded.
+- `Proposed` indicates an active draft under review that has not been approved yet.
+- `Accepted` marks an approved decision that governs design and implementation.
+- `Rejected` identifies a requirement or domain area that was evaluated and excluded from scope.
+- `Deprecated` marks a previously accepted decision that a newer record has replaced.
 
-### Type
+## Type classifications
 
-- **Architecture**: decisions covering system boundaries, module layout, diagrams, or quality trade-offs;
-- **Social**: decisions covering writing conventions, AI supervision rules, or contributor standards;
-- **Design**: decisions covering visual identity, interaction paradigms, or shell UX;
-- **Product**: decisions covering project purpose, naming, scope, requirements, or roadmap;
-- **Security**: decisions covering compliance, verification policies, or risk boundaries;
-- **Operational**: decisions covering testing pyramids, CI/CD pipelines, or release packaging;
-- **Strategy**: decisions covering licensing, distribution, or ecosystem positioning.
+Records are grouped into seven categories based on the kind of constraint they establish:
+
+- `Architecture` covers system boundaries, module decomposition, diagrams, and quality trade-offs.
+- `Social` defines writing conventions, AI supervision policies, and contributor workflows.
+- `Design` specifies terminal interaction patterns, visual assets, and shell usability.
+- `Product` records project purpose, naming, scope boundaries, requirements, and roadmap phases.
+- `Security` addresses compliance policies, integrity verification, and operational risk limits.
+- `Operational` covers testing pyramids, CI checks, and binary release automation.
+- `Strategy` covers software licensing, artifact exclusions, and ecosystem distribution.

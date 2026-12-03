@@ -1,21 +1,23 @@
 # winesmith
 
-Compile, test, and package Windows 7, 10, and 11 software on Linux inside reproducible Wine and Proton environments without a virtual machine.
+Compile, test, and package Windows 7, 10, and 11 software on Linux inside Wine and Proton environments without a virtual machine.
 
-`winesmith` is a standalone Rust CLI that downloads pinned portable Wine runners, manages isolated or shared Windows prefixes, installs Windows toolchains and packagers declaratively, runs hybrid Wine and Linux host build tasks from `winesmith.toml`, and integrates natively with Nushell `0.117+`.
+`winesmith` is a standalone Rust CLI that downloads pinned Wine and Proton runners, builds reproducible Windows prefixes, and installs Windows toolchains declaratively. It also executes hybrid Wine and Linux host tasks from `winesmith.toml` and integrates with Nushell 0.117+.
 
-## Key Features
+## Capabilities
 
-- **Zero-VM Portable Runners:** Downloads and SHA-256-verifies pinned Kron4ek Wine 10 WoW64 builds (`10.0-staging-amd64-wow64`) by default with zero 32-bit host multilib packages, or uses host `system` Wine, Steam `proton` (via `libraryfolders.vdf`), `ge-proton`, or explicit paths (`wine:/path`, `proton:/path`).
-- **Reproducible Windows 7, 10, and 11 Prefixes:** Supports shared named/spec-hashed prefixes under `$XDG_DATA_HOME/winesmith/prefixes` or isolated per-project prefixes, guarded by advisory file locks, headless Mono/Gecko/crash-dialog suppression, `dosdevices/` drive mounts, `drive_c` symlinks, DLL overrides, registry keys, and automatic drift reconciliation.
-- **Built-in and Generic Toolchain Recipes:** Provisions `.NET SDK`, portable Windows `Python` (NuGet `.nupkg` + `pip`), `Inno Setup`, `NSIS`, optional `winetricks` verbs, and arbitrary `[toolchains.custom.*]` `.zip`/`.tar.xz`/`.tar.gz`/`.7z`/`.msi`/`.exe` packages with SHA-256 verification and `win7` compatibility warnings.
-- **Hybrid Wine and Host Task Runner:** Resolves `depends` DAGs with cycle detection, mixes Wine and Linux host steps with MiniJinja templates (`{{ winpath(...) }}`, `{{ prefix_drive_c }}`, conditionals), accepts positional `KEY=VALUE` CLI overrides, runs `/proc` regex `forbid_running` process guards, skips Wine boot on pure-host tasks, and supports `--all-targets` matrix execution.
-- **First-Class Nushell `0.117+` Integration:** Emits `extern --strict` signatures with explicit `input -> output` types, `@structured [--json] { from json }` automatic table/record decoding on all query commands, `def --wrapped` passthrough for `run` and `exec`, and local sub-50 ms dynamic completions (`__complete`).
-- **Strict Long-Flags-Only CLI:** Every command and generated Nushell signature uses explicit long flags (`--target`, `--locked`, `--verbose`, `--quiet`, `--help`) for readable scripts and zero short-flag ambiguity.
+The CLI handles runner provisioning, prefix management, SDK installation, task execution, and shell completion:
+
+- Portable Kron4ek Wine 10 WoW64 builds (`10.0-staging-amd64-wow64`) download and unpack without host 32-bit multilib packages, alongside `system` Wine, Steam `proton` discovered via `libraryfolders.vdf`, `ge-proton`, or explicit paths (`wine:/path`, `proton:/path`).
+- Shared named or spec-hashed prefixes under `$XDG_DATA_HOME/winesmith/prefixes` and isolated per-project prefixes boot headlessly with Mono, Gecko, and crash dialogs disabled. Each prefix enforces advisory `flock` locking, `dosdevices/` drive mounts, `drive_c` symlinks, DLL overrides, registry entries, and automatic drift reconciliation.
+- Built-in toolchain recipes install `.NET SDK`, portable Windows Python via NuGet `.nupkg`, Inno Setup, NSIS, and optional `winetricks` verbs. Generic `[toolchains.custom.*]` recipes also unpack `.zip`, `.tar.xz`, `.tar.gz`, and `.7z` archives or run `.msi` and `.exe` installers with SHA-256 checks and `win7` compatibility warnings.
+- The task runner sorts `depends` graphs, mixes Wine and host shell commands with MiniJinja templates, applies `KEY=VALUE` overrides, and checks `/proc` regex `forbid_running` guards. It also skips Wine startup on host-only task graphs and executes `--all-targets` matrices.
+- Generated Nushell completions use `extern --strict` signatures with explicit `input -> output` types, `@structured [--json] { from json }` output decoding, `def --wrapped` passthrough for `run` and `exec`, and local `__complete` queries.
+- Every Rust subcommand and generated Nushell signature uses long flags (`--target`, `--locked`, `--verbose`, `--quiet`, `--help`) with no single-dash aliases.
 
 ## Installation
 
-Build and install from source (requires Rust 1.85+):
+Build and install from source with Rust 1.85+:
 
 ```sh
 git clone https://github.com/BeyondMagic/winesmith.git
@@ -23,27 +25,29 @@ cd winesmith
 cargo install --path .
 ```
 
-Verify installation and audit your host environment:
+Check the installed binary and inspect your Linux host environment:
 
 ```sh
 winesmith --version
 winesmith doctor
 ```
 
-## Quick Start
+## Quick start
 
-### 1. Zero-Config Ad-Hoc Execution
+You can run single Windows commands immediately or set up a manifest-driven project.
 
-Run a Windows command immediately without creating a `winesmith.toml`:
+### Zero-config ad-hoc commands
+
+Run Windows executables in an isolated or spec-hashed shared prefix without creating `winesmith.toml`:
 
 ```sh
 winesmith exec --win win7 -- cmd /c ver
 winesmith exec --win win10 --toolchain python@3.12.7 -- python.exe --version
 ```
 
-### 2. Project Setup and Tasks
+### Manifest projects
 
-Scaffold a starter manifest (`minimal`, `dotnet`, `python`, or `packaging`), provision the environment, and run tasks:
+Generate a starter manifest (`minimal`, `dotnet`, `python`, or `packaging`), provision the environment, and run declared tasks:
 
 ```sh
 winesmith init --template dotnet
@@ -53,18 +57,20 @@ winesmith run test
 winesmith shell
 ```
 
-## Configuration (`winesmith.toml`)
+## Configuration layering and `winesmith.toml`
 
-`winesmith` merges configuration across six layers (lowest to highest priority):
+Configuration values merge across six layers, from lowest to highest priority:
 
-1. Built-in defaults (`win10`, `win64`, `display = "none"`, `kron4ek:10.0-staging-amd64-wow64`, `prefix.mode = "shared"`)
-2. User global config (`~/.config/winesmith/config.toml`, including optional `steam_root`)
-3. Project manifest (`winesmith.toml`, discovered upward from the current directory)
-4. Gitignored local overrides (`winesmith.local.toml`)
-5. Environment variables (`WINESMITH_RUNNER`, `WINESMITH_WIN`, `WINESMITH_ARCH`, `WINESMITH_DISPLAY`, `WINESMITH_PREFIX`, `WINESMITH_STEAM_ROOT`, `WINESMITH_VAR_<NAME>`)
-6. CLI flags (`--target`, `--runner`, `--win`, `--arch`, `--display`, `--gui`, `--var KEY=VALUE`, and positional `KEY=VALUE` on `run`)
+1. Built-in defaults set `win10`, `win64`, `display = "none"`, `kron4ek:10.0-staging-amd64-wow64`, and `prefix.mode = "shared"`.
+2. User global settings load from `~/.config/winesmith/config.toml`, including optional `steam_root`.
+3. Project configuration loads from the nearest `winesmith.toml`, searching upward from the working directory.
+4. Machine-local overrides load from `winesmith.local.toml` next to the manifest.
+5. Environment variables override earlier layers via `WINESMITH_RUNNER`, `WINESMITH_WIN`, `WINESMITH_ARCH`, `WINESMITH_DISPLAY`, `WINESMITH_PREFIX`, `WINESMITH_STEAM_ROOT`, and `WINESMITH_VAR_<NAME>`.
+6. Command-line flags (`--target`, `--runner`, `--win`, `--arch`, `--display`, `--gui`, `--var KEY=VALUE`, and positional `KEY=VALUE` on `run`) take final precedence.
 
-### Example Manifest
+### Example project manifest
+
+This manifest compiles a `.NET 8` application, builds an Inno Setup installer with a running-process guard, and supports separate Windows 7 and Windows 11 targets:
 
 ```toml
 [project]
@@ -110,7 +116,7 @@ description = "Compile Windows application in Wine"
 run = "dotnet build {{ winpath(project) }} -c {{ config }}"
 
 [tasks.package]
-description = "Build installer and copy output on Linux host"
+description = "Build installer and inspect output on Linux host"
 depends = ["build"]
 forbid_running = ["(?i)MyWindowsApp\\.exe"]
 steps = [
@@ -123,28 +129,25 @@ description = "Remove local build directories"
 host = "rm -rf src/bin src/obj Output"
 ```
 
-### Built-in and Custom Recipes
+### Toolchain recipes
 
-- `[toolchains.dotnet]`: Installs Microsoft `.NET SDK` (`win-x64` or `win-x86`) into `C:\dotnet`, configures `DOTNET_ROOT` and shared host `NUGET_PACKAGES`, installs `templates` and global `tools`, and runs `post_install` hooks.
-- `[toolchains.python]`: Extracts portable Windows Python from NuGet (`python` or `pythonx86`) into `C:\python`, bootstraps `pip`, sets `PYTHONUTF8=1` and shared `PIP_CACHE_DIR`, and installs `packages`.
-- `[toolchains.inno]`: Installs Inno Setup silently into `C:\tools\inno` and exposes `ISCC.exe` on `PATH`.
-- `[toolchains.nsis]`: Extracts portable NSIS into `C:\tools\nsis` and exposes `makensis.exe` on `PATH`.
-- `[toolchains.custom.<name>]`: Downloads `https://`, `http://`, or `file://` URLs with optional SHA-256 verification, extracts `.zip`/`.tar.xz`/`.tar.gz`/`.7z` to `extract_to` or runs silent `.msi`/`.exe` installers with `installer_args`, registers `path` and `env`, applies `dll_overrides` and `registry` entries, runs optional `winetricks`, and executes Wine or Host `post_install` hooks.
+Each recipe type installs into `drive_c` and registers its required Windows environment variables and `PATH` entries:
 
-## Nushell `0.117+` Integration
+- `[toolchains.dotnet]` extracts the Microsoft `.NET SDK` (`win-x64` or `win-x86`) into `C:\dotnet`, sets `DOTNET_ROOT`, maps host `~/.nuget/packages` when `shared_nuget_cache = true`, installs `templates` and global `tools`, and runs `post_install` hooks.
+- `[toolchains.python]` extracts portable Windows Python from NuGet (`python` or `pythonx86`) into `C:\python`, runs `ensurepip`, sets `PYTHONUTF8=1` and `PIP_CACHE_DIR`, and installs declared `packages`.
+- `[toolchains.inno]` installs Inno Setup unattended into `C:\tools\inno` and exposes `ISCC.exe` on `PATH`.
+- `[toolchains.nsis]` unpacks portable NSIS into `C:\tools\nsis` and exposes `makensis.exe` on `PATH`.
+- `[toolchains.custom.<name>]` downloads `https://`, `http://`, or `file://` URLs with optional SHA-256 checks and either unpacks archives to `extract_to` or runs `.msi`/`.exe` installers with `installer_args`. It also configures `path`, `env`, `dll_overrides`, `registry` keys, optional `winetricks` verbs, and Wine or host `post_install` hooks.
 
-Install the autoload script once:
+## Nushell 0.117+ integration
+
+Install the autoload script to `$XDG_CONFIG_HOME/nushell/autoload/winesmith.nu` (or pass `--path <FILE>`):
 
 ```nu
 winesmith completions install nu
 ```
 
-This writes `~/.config/nushell/autoload/winesmith.nu` (override with `--path <FILE>`). Restart Nushell or run `source ~/.config/nushell/autoload/winesmith.nu`.
-
-Once loaded:
-
-- Fixed commands (`setup`, `init`, `shell`, `doctor`, `env *`, `runner *`, `config`, `tasks`, `completions`) get parse-time checking via `extern --strict`.
-- Query commands automatically emit structured tables or records when piped without typing `--json`:
+Reload Nushell or run `source ~/.config/nushell/autoload/winesmith.nu`. Query subcommands decode JSON automatically when piped, while `winesmith run` and `winesmith exec` forward arbitrary Windows flags and `KEY=VALUE` overrides through `def --wrapped`:
 
 ```nu
 winesmith env list | where windows == "win7"
@@ -153,11 +156,9 @@ winesmith doctor | get checks | where status != "ok"
 winesmith runner detect | get local_protons
 ```
 
-- `winesmith run` and `winesmith exec` forward arbitrary Windows flags and `KEY=VALUE` overrides via `def --wrapped`, with live tab completion for tasks, task variables, targets, prefixes, runners, and toolchains.
+## CI pipelines and exit codes
 
-## Reproducible CI Usage
-
-Commit `winesmith.lock` generated by `winesmith setup` and enforce strict checksum verification in CI:
+Commit `winesmith.lock` produced by `winesmith setup` and enforce checksum pinning in CI:
 
 ```sh
 winesmith setup --all-targets --locked
@@ -165,17 +166,19 @@ winesmith run build --all-targets --locked config=Release
 winesmith doctor --json
 ```
 
-### Exit Codes
+The CLI returns distinct exit codes by failure category (propagating child process codes directly on `exec` and `run`):
 
 | Code | Meaning |
 | :--- | :--- |
-| `0` | Success (or child process exited with `0`). |
-| `1` | Runtime error, failed download/extraction, failed `doctor` check, or non-zero child exit code (exact Windows/host exit codes are propagated directly). |
-| `2` | Invalid CLI arguments, missing or invalid `winesmith.toml`, unknown target or task, or dependency cycle. |
-| `3` | Lockfile missing under `--locked`, lockfile drift, or SHA-256 checksum mismatch. |
-| `4` | Blocked by a `forbid_running` host process guard. |
+| `0` | Command succeeded or child process exited with `0`. |
+| `1` | Runtime error, failed download or extraction, failed `doctor` check, or non-zero child exit code. |
+| `2` | Invalid CLI flag, missing or invalid `winesmith.toml`, unknown target or task, or dependency cycle. |
+| `3` | Missing lockfile under `--locked`, lockfile drift, or SHA-256 mismatch. |
+| `4` | Blocked by an active process matching `forbid_running`. |
 
-## Development and Testing
+## Development and testing
+
+Run formatting, static analysis, and unit and integration tests locally:
 
 ```sh
 cargo fmt --all -- --check
@@ -184,7 +187,7 @@ cargo test --all-targets
 cargo test --test e2e -- --ignored --nocapture
 ```
 
-Build the Zensical documentation site:
+Build the static documentation site under `documentation/site/`:
 
 ```sh
 cd documentation
@@ -193,4 +196,4 @@ zensical build --clean
 
 ## License
 
-`winesmith` is licensed under `AGPL-3.0-or-later` ([`LICENSE`](./LICENSE)) with a GCC-style Compilation Output Exception ([`COPYING.EXCEPTION`](./COPYING.EXCEPTION); see [ADR-002](./documentation/content/decision-record/002-license.md)). Binaries, installers, lockfiles, wrapper scripts, and shell completion files produced by running `winesmith` are not covered by AGPL-3.0.
+`winesmith` is licensed under `AGPL-3.0-or-later` ([`LICENSE`](./LICENSE)) with a GCC-style Compilation Output Exception under Section 7 ([`COPYING.EXCEPTION`](./COPYING.EXCEPTION), explained in [ADR-002](./documentation/content/decision-record/002-license.md)). Compiled binaries, installers, lockfiles, `.cmd` wrappers, and shell completion scripts generated by running `winesmith` are excluded from AGPL-3.0 obligations.

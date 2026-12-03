@@ -8,48 +8,40 @@ icon: lucide/bot
 - **Status:** Accepted
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
-- **Question:** Under what conditions may generative AI tools and coding agents be used to contribute to this repository?
+- **Question:** Under what conditions may generative AI tools and coding agents contribute to this repository?
 
 ## Context
 
-Generative AI tools and coding agents accelerate scaffolding, documentation, refactoring, and test authoring. Unsupervised output introduces subtle bugs, bloated prose, unverified claims, and review burden for maintainers. Clear accountability rules ensure AI assistance improves output without weakening engineering standards.
+Generative AI tools and coding agents help draft tests, documentation, and structured boilerplate. Without human review, automated patches can ship unverified claims, bloated prose, or subtle behavioral regressions. Clear disclosure and review rules maintain consistent repository quality.
 
-## Requirements and Restrictions
+## Requirements and restrictions
 
-- **Human Accountability:** Every contribution MUST have a human author who understands, verifies, and takes full responsibility for every line submitted.
-- **Transparency:** AI tool usage and model or provider details MUST be disclosed in pull requests or commit trailers.
-- **Quality Parity:** AI-assisted code and documentation MUST meet the same review, testing, and [writing style](./003-writing-style.md) standards as manually written work.
+Three contributor rules govern all AI-assisted submissions:
+
+- Every commit or pull request MUST have a human contributor who reads, tests, and accepts responsibility for every submitted line.
+- AI assistance and model identity MUST be disclosed in commit trailers or pull request descriptions.
+- Generated code and Markdown edits MUST pass the same formatting, linting, testing, and [writing style](./003-writing-style.md) checks as human-authored work.
 
 ## Alternatives
 
-- **Prohibit All AI Tools:** Forfeits real productivity gains in requirements interviews, Rust boilerplate, and documentation maintenance.
-- **Unrestricted AI Usage:** Allows unreviewed automated dumps that degrade codebase coherence and consume maintainer review time.
+Prohibiting AI tools entirely sacrifices speed during structured prototyping and large test-suite expansion. Permitting undisclosed or unreviewed AI edits shifts verification work onto maintainers and increases defect risk.
 
 ## Decision
 
-Generative AI tools are permitted under the following conditions:
+Permit generative AI assistance when contributions satisfy five requirements:
 
-- AI tool usage MUST be declared in the pull request description or commit trailers.
-- The specific tool and model or provider SHOULD be named.
-- AI tools MUST operate under the supervision of a human contributor accountable for the submission.
-- Contributors MUST NOT act as a [meat-proxy](../glossary.md#meat-proxy) by relaying unverified outputs or review responses.
-- AI-assisted changes MUST pass all local quality gates before submission.
-
-### Agent Session Checklist
-
-Before completing work in this repository, coding agents MUST:
-
-1. Follow [`AGENTS.md`](https://github.com/BeyondMagic/winesmith/blob/master/AGENTS.md), including `humanizer` writing rules and `zensical-glossary` conventions.
-2. Consult relevant [Decision Records](./index.md) and [Feature Records](../feature-record/index.md) before changing architecture or CLI contracts.
-3. Verify documentation builds with `zensical build --clean` (zero warnings) and Rust code with `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, and `cargo test`.
+- Disclose AI usage in pull request descriptions or `Assisted-by:` commit trailers.
+- Name the assistant tool and model or provider when known.
+- Run coding agents under active human review rather than submitting uninspected changes.
+- Verify outputs directly instead of acting as a [meat-proxy](../glossary.md#meat-proxy).
+- Pass every local CI check (`cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --all-targets`, and `zensical build --clean`) before pushing.
 
 ## Consequences
 
 ### Positives
 
-- Maintainers can rely on contributors understanding and standing behind every submitted change.
-- Coding agents operate under explicit, testable repository conventions.
+Maintainers know every contributor has inspected and tested their patch regardless of how it was drafted. Agents follow explicit architectural and prose rules already documented in the repository.
 
 ### Negatives
 
-- Contributors must allocate review time to audit, trim, and test AI-generated code and documentation before committing.
+Contributors spend explicit review time pruning AI filler and verifying generated code before merging.

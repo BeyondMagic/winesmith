@@ -12,45 +12,48 @@ icon: lucide/lightbulb
 
 ## Context
 
-Linux developers who build Windows software, game mods with Windows-only SDKs, Python frozen binaries, or Windows `.exe` installers often maintain a heavy Windows virtual machine solely to run compilers and packagers. Ad-hoc shell scripts wrapping Wine or Proton work for a single repository (such as the `neorune.nu` and `Makefile` setup built for `CoopCourier`), yet they hardcode local paths, drift across Linux distributions with inconsistent Wine packages, and repeat fragile boilerplate for every new project.
+Linux developers compiling Windows applications, modding games that require Windows SDKs, freezing Windows Python binaries, or building `.exe` installers often run a full Windows virtual machine solely for build steps. Repository-specific Wine scripts (such as the earlier `neorune.nu` and `Makefile` scripts used in `CoopCourier`) avoid a VM for one codebase. However, they hardcode machine paths, fail when Linux distributions ship incompatible Wine versions, and duplicate fragile quoting logic across repositories.
 
-`winesmith` generalizes that pattern into a single standalone Linux command-line tool that creates reproducible Wine and Proton build environments targeting Windows 7, 10, and 11 without requiring a virtual machine.
+`winesmith` replaces those per-repository scripts with a standalone Linux CLI that manages reproducible Wine and Proton environments targeting Windows 7, 10, and 11.
 
-## Requirements and Restrictions
+## Requirements and restrictions
 
-- **Target Users:** Linux software developers, game modders using Windows-only compilers, and headless Linux CI pipelines producing Windows artifacts.
-- **In Scope:**
-  - Pinned portable Kron4ek Wine 10 `staging-amd64-wow64` runner provisioning by default, plus pluggable system Wine, Steam Proton, and GE-Proton backends.
-  - Hybrid Wine prefix management (shared named or spec-hashed prefixes plus opt-in per-project isolation) targeting `win7`, `win10`, and `win11` on `win64` or `win32`.
-  - Declarative `winesmith.toml` project manifests, gitignored `winesmith.local.toml` overrides, and SHA-256 `winesmith.lock` pinning.
-  - Built-in toolchain recipes for `.NET SDK`, Windows Python, Inno Setup, and NSIS, alongside generic custom installer primitives and optional `winetricks` support.
-  - Hybrid Wine and Linux host task runner with MiniJinja templates, safe `winpath(...)` translation, multi-Windows target matrices, `forbid_running` process guards, and ad-hoc zero-config `exec`.
-  - First-class Nushell completions (`extern --strict`, `@structured`, `def --wrapped`, and dynamic project-aware completers).
-- **Out of Scope:**
-  - Desktop GUI application or game launcher functionality (handled by Lutris or Bottles).
-  - Running `winesmith` natively on macOS or Windows hosts.
-  - Generating or maintaining project `Makefile` files automatically.
-  - Replacing native cross-compilers where a clean native Linux toolchain already suffices.
-- **Environment / Platform:** 64-bit Linux hosts (`x86_64-unknown-linux-gnu` and static `x86_64-unknown-linux-musl`), supporting both desktop terminals and headless CI servers.
+The project targets Linux developers, game modders using Windows compilers, and headless CI runners on 64-bit Linux hosts (`x86_64-unknown-linux-gnu` and static `x86_64-unknown-linux-musl`).
+
+The tool includes six primary capabilities in scope:
+
+- Provision pinned portable Kron4ek Wine 10 `staging-amd64-wow64` runners by default alongside `system` Wine, Steam `proton`, and `ge-proton` backends.
+- Manage shared named or spec-hashed prefixes and opt-in isolated prefixes targeting `win7`, `win10`, and `win11` on `win64` or `win32`.
+- Load declarative `winesmith.toml` manifests, gitignored `winesmith.local.toml` overrides, and SHA-256 `winesmith.lock` files.
+- Install `.NET SDK`, portable Windows Python, Inno Setup, NSIS, optional `winetricks` verbs, and generic custom packages declaratively.
+- Run hybrid Wine and Linux host task graphs with MiniJinja templates, `winpath(...)` conversion, `--all-targets` matrices, `forbid_running` process checks, and zero-config `exec`.
+- Provide native Nushell completions via `extern --strict`, `@structured`, `def --wrapped`, and local `__complete` queries.
+
+Four areas remain explicitly outside v1 scope:
+
+- Desktop GUI management or game launcher interfaces handled by tools such as Lutris or Bottles.
+- Native execution of `winesmith` itself on macOS or Windows hosts.
+- Automatic generation or maintenance of project `Makefile` files.
+- Replacement of native Linux cross-compilers where no Wine environment is needed.
 
 ## Alternatives
 
-- **Windows Virtual Machines (QEMU/KVM, VirtualBox):** Full Windows kernel fidelity, at the cost of tens of gigabytes of disk, high RAM overhead, slow boot times, license friction, and poor CI portability.
-- **Bottles / Lutris / Winetricks Scripts:** Designed around interactive desktop apps and gaming rather than declarative manifests, lockfiles, headless CLI execution, or multi-target build matrices.
-- **Per-Repository Nushell + Makefile Scripts:** Fast to prototype for a single project, yet requires installing Nushell on every build machine and duplicates prefix initialization, quoting, and path-translation logic across repositories.
+Three existing approaches were evaluated before writing a dedicated tool:
+
+- Windows virtual machines under QEMU/KVM or VirtualBox provide full kernel fidelity, though they require tens of gigabytes of disk space, large memory allocations, slow boot cycles, and license setup.
+- Desktop wrappers such as Bottles, Lutris, and plain `winetricks` focus on interactive GUI software rather than headless CLI automation, SHA-256 lockfiles, or multi-target build matrices.
+- Maintaining Nushell plus `Makefile` scripts inside each repository keeps prototyping quick, yet forces every build machine to install Nushell and repeats prefix setup and batch quoting code across projects.
 
 ## Decision
 
-Build `winesmith` as a standalone Rust CLI targeting Linux hosts that compiles, tests, and packages Windows 7, 10, and 11 software inside declarative, lockfile-pinned Wine and Proton environments. All project configuration lives in `winesmith.toml`, leaving optional `Makefile` wrappers to individual users.
+Build `winesmith` as a standalone Rust CLI for Linux that compiles, tests, and packages Windows 7, 10, and 11 software inside declarative, lockfile-pinned Wine and Proton environments. All project settings live in `winesmith.toml`, so teams decide whether to add any separate `Makefile` wrappers themselves.
 
 ## Consequences
 
 ### Positives
 
-- Linux developers and CI runners build Windows binaries and installers without maintaining a Windows VM or distro-specific multilib Wine setups.
-- Repositories drop hundreds of lines of custom Wine glue scripts in favor of a short, portable `winesmith.toml`.
+Linux developers and CI containers build Windows binaries and installers without maintaining a Windows VM or system-wide 32-bit multilib packages. Repositories replace hundreds of lines of custom batch and shell glue with a short portable manifest.
 
 ### Negatives
 
-- Software relying on kernel-mode Windows drivers or unimplemented Win32 APIs remains outside Wine's capabilities and still requires a real Windows host or VM.
-- Maintaining built-in recipes requires tracking upstream download URL formats for `.NET`, Python, Inno Setup, NSIS, and Kron4ek releases.
+Software that relies on Windows kernel-mode drivers or unimplemented Win32 APIs cannot run in Wine and still requires a Windows host or VM. Maintainers of `winesmith` must track upstream URL structures for `.NET`, Python NuGet packages, Inno Setup, NSIS, and Kron4ek releases.

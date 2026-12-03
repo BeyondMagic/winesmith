@@ -8,75 +8,66 @@ icon: lucide/git-merge
 - **Status:** Accepted
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
-- **Question:** What formatting rules, static analysis checks, continuous integration gates, and release pipelines enforce project standards?
+- **Question:** What formatting tools, static analysis gates, CI workflows, and release pipelines enforce repository standards?
 
 ## Context
 
-Consistent automated gates prevent formatting debates, compiler warnings, broken documentation links, and unverified release archives from entering `master`. Both Rust code and Zensical documentation must pass identical checks locally and in GitHub Actions.
+Consistent automated checks prevent formatting drift, compiler warnings, broken documentation links, and unverified release archives from merging into `master`. Rust code and Zensical documentation run the same checks locally and in GitHub Actions.
 
-## Static Analysis and Code Formatting
+## Static analysis and code formatting
 
-### Automated Formatting
+Repository checks enforce uniform formatting and zero-warning compilation across every Rust target and documentation file:
 
-- **Rust Formatter:** `rustfmt` (`cargo fmt --all -- --check`) MUST run with repository defaults (`rustfmt.toml` if customized). Style arguments are settled strictly by `rustfmt`.
-- **Documentation Formatting:** Markdown pages MUST follow [003: Writing Style](./003-writing-style.md) and compile with zero warnings under `zensical build --clean`.
+- `rustfmt` validates all Rust source files via `cargo fmt --all -- --check` with default project formatting rules.
+- Markdown documentation follows [003: Writing Style](./003-writing-style.md) and builds cleanly via `zensical build --clean` inside `documentation/`.
+- `clippy` runs in strict mode across library, binary, and test crates via `cargo clippy --all-targets -- -D warnings`, paired with `unsafe_code = "forbid"` in `Cargo.toml`.
 
-### Static Analysis and Linters
+## CI quality gate pipeline
 
-- **Rust Linter:** `clippy` MUST run in strict zero-warning mode: `cargo clippy --all-targets -- -D warnings`.
-- **Type Safety:** Enforced natively by `rustc` with zero compiler warnings allowed across library, binary, and test targets.
-
-## Multi-Stage Quality Gate Pipeline
-
-GitHub Actions (`.github/workflows/ci.yml`) executes the following quality gates on every push and pull request targeting `master` or `main`:
+GitHub Actions (`.github/workflows/ci.yml`) executes two jobs (`validate-docs` and `validate-code`) on pushes and pull requests targeting `master` or `main`:
 
 ```mermaid
 flowchart LR
     Fmt["1. cargo fmt --check"] --> Clippy["2. cargo clippy -D warnings"]
-    Clippy --> Test["3. cargo test (unit + integration + nu check)"]
+    Clippy --> Test["3. cargo test --all-targets"]
     Test --> Build["4. cargo build --release"]
     Build --> Docs["5. zensical build --clean"]
 ```
 
-1. **Format Verification:** Confirm all Rust files match `rustfmt` without diffs.
-2. **Static Analysis:** Fail on any `clippy` or `rustc` warning across all targets.
-3. **Automated Tests:** Run all unit and integration tests (including Nushell script syntax validation when `nu` is available).
-4. **Release Compilation:** Verify the optimized Linux binary builds cleanly.
-5. **Documentation Validation:** Regenerate metrics snippets and run `zensical build --clean` with zero warnings.
+The five verification stages run these checks:
 
-## Release and Continuous Delivery Pipeline
+1. Format checking ensures all Rust files match `rustfmt` with no diffs.
+2. Static analysis rejects any `rustc` or `clippy` warning across library and test targets.
+3. Automated tests execute unit and integration suites (`cargo test --all-targets`).
+4. Release builds compile the optimized binary (`cargo build --release`).
+5. Documentation checks regenerate metrics snippets via `.github/scripts/update_metrics.py` and run `zensical build --clean`.
 
-Tagging a Semantic Version (`v*`, for example `v0.1.0`) triggers `.github/workflows/release.yml`, which:
+## Release and deployment workflows
 
-1. Builds optimized Linux binaries for both `x86_64-unknown-linux-gnu` and static `x86_64-unknown-linux-musl`.
-2. Packages each binary alongside `LICENSE`, `COPYING.EXCEPTION`, and `README.md` into `.tar.gz` archives.
-3. Computes per-archive `.sha256` files and a combined `SHA256SUMS.txt`.
-4. Publishes all archives and checksums to GitHub Releases with generated release notes.
+Three additional workflows under `.github/workflows/` automate binary packaging, site publishing, and project metrics:
 
-Documentation deploys automatically to GitHub Pages on push to `master` via `.github/workflows/docs.yml`, and weekly project metrics refresh via `.github/workflows/metrics.yml`.
+1. Tagging a release (`v*`) triggers `.github/workflows/release.yml`, which compiles optimized binaries for `x86_64-unknown-linux-gnu` and static `x86_64-unknown-linux-musl`. It packages each binary with `LICENSE`, `COPYING.EXCEPTION`, and `README.md` into `.tar.gz` archives alongside `.sha256` files and `SHA256SUMS.txt` on GitHub Releases.
+2. Pushing to `master` or `main` triggers `.github/workflows/docs.yml`, regenerating metrics snippets and deploying `documentation/site` to GitHub Pages.
+3. Pushing non-metrics changes to `master` or `main` (or manual dispatch) triggers `.github/workflows/metrics.yml` to commit updated Mermaid snippets under `documentation/snippets/management/`.
 
-## Branch Protection and Local Parity
+## Local workflow parity
 
-- **Protected Branch:** `master` MUST require green CI checks (`validate-docs` and `validate-code`) before merging.
-- **Commit Convention:** Commits MUST adhere to [Conventional Commits](../glossary.md#conventional-commits).
-- **Local Parity:** Contributors and agents run the same gates locally via `.vscode/tasks.json` or direct shell commands (`cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test` and `cd documentation && zensical build --clean`).
+Developers and coding agents run identical checks locally via `.vscode/tasks.json` or direct shell commands (`cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test --all-targets` and `cd documentation && zensical build --clean`). Every commit follows [Conventional Commits](../glossary.md#conventional-commits) on `master`.
 
 ## Alternatives
 
-- **CI Only (Defer Binary Releases):** Faster initial workflow setup, yet forces Linux users without a Rust toolchain to compile `winesmith` from source instead of downloading a single static binary.
-- **Full `crates.io` + AUR Publishing from Day One:** Adds external registry credentials and package maintenance before `winesmith`'s CLI surface stabilizes; deferred to post-v1 milestones.
+Running CI checks without building distributable release tarballs would keep workflows simpler, yet forces Linux users without a Rust toolchain to compile `winesmith` from source. Adding `crates.io` or AUR auto-publishing upfront adds external credential overhead before the first `v0.1.0` tag stabilizes, so those channels wait until after v1.
 
 ## Decision
 
-Enforce strict zero-warning Rust and Zensical quality gates in `.github/workflows/ci.yml`, keep GitHub Pages (`docs.yml`) and PSM metrics (`metrics.yml`) automated, and automate Linux `x86_64` (`gnu` and static `musl`) GitHub Releases with SHA-256 checksums via `.github/workflows/release.yml` on `v*` tags.
+Enforce strict zero-warning Rust and Zensical checks in `.github/workflows/ci.yml`, deploy documentation via `docs.yml`, refresh repository charts via `metrics.yml`, and publish `x86_64` `gnu` and static `musl` archives with SHA-256 checksums via `.github/workflows/release.yml` on `v*` tags.
 
 ## Consequences
 
 ### Positives
 
-- Every commit on `master` is guaranteed formatted, warning-free, tested, and documentation-clean.
-- End users can install static Linux binaries with verifiable SHA-256 digests directly from GitHub Releases without installing Cargo.
+Every commit on `master` compiles formatted, lint-clean code alongside warning-free static documentation. Linux users can download verified static binaries directly from GitHub Releases without installing Cargo.
 
 ### Negatives
 
-- Maintaining a static `musl` target requires choosing pure-Rust TLS (`rustls`) and archive crates rather than dynamically linked OpenSSL or system C libraries.
+Maintaining static `x86_64-unknown-linux-musl` builds constrains dependencies to pure-Rust TLS (`rustls`) and pure-Rust archive crates rather than dynamically linked C libraries.

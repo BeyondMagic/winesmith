@@ -4,34 +4,33 @@ icon: lucide/play
 
 # 003: Hybrid Task Runner and Execution
 
-- **Status:** Accepted
+- **Status:** Developed
 - **Date:** 2026-12-02
 - **Author(s):** João V. Farias
 - **Traces to:** [ADR-006 Categories 4 and 6](../decision-record/006-requirements.md)
 
 ## Context
 
-Compiling Windows software on Linux rarely consists of a single Wine command. Real workflows combine Wine compilation steps (`dotnet build`, `pyinstaller`, `iscc`), Linux host actions (copying artifacts, applying patches, deleting build folders), process safety checks (preventing mod installation while a game process holds file locks), and multi-OS builds across Windows 7, 10, and 11. This feature defines the execution engine, path translator, hybrid task runner, and zero-config ad-hoc `exec` flow.
+Windows builds on Linux rarely involve a single executable call. Projects combine Wine compilation (`dotnet build`, `python.exe`, `ISCC.exe`), Linux host commands (cleaning directories, patching downloaded tools, installing mods), active-process safety checks before modifying locked game files, and multi-target Windows builds.
 
 ## Benchmark
 
-- **just / Taskfile / GNU Make:** Strong host task runners, yet unaware of Wine prefixes, `.cmd` quoting hazards, `Z:\` vs. mounted drive-letter paths, headless display suppression, or persistent `wineserver` lifecycles.
-- **CoopCourier (`scripts/neorune.nu` + `Makefile`):** Direct real-world ancestor of `winesmith`; proved the need for hybrid Wine/Host steps, `forbid_running` process guards, symlinks, and template variables, while revealing race conditions from reusing a single `.bat` file.
+General host task runners (`just`, `Taskfile`, GNU Make) handle host shell pipelines cleanly, yet require custom wrapper scripts for Wine `PATH` merging, batch escaping, `Z:\` drive translation, headless display suppression, and `wineserver` persistence. `CoopCourier` previously combined `scripts/neorune.nu` and a `Makefile` to orchestrate Proton `.NET` builds and mod installation. That older setup suffered from batch-file collisions whenever two commands reused the same static `.bat` path.
 
-## Interaction Flow
+## Interaction flow
 
-1. Parse requested command (`winesmith run <task> [key=val ...]`, `winesmith exec ... -- <cmd...>`, or `winesmith shell`).
-2. Resolve active targets: default `[windows]`, named `--target <name>`, or all declared targets via `--all-targets`.
-3. For `run`, topologically sort the `depends` graph (aborting with clear cycle diagnostics if cyclic) and render MiniJinja templates (`{{ var }}`, `{{ winpath(path) }}`, `{% if ... %}`).
-4. Evaluate `forbid_running` host process regex patterns before executing guarded steps; abort with a clear diagnostic if any matching process is active.
-5. For Wine steps:
-   - Select display adapter (`display = "none"` unsets `DISPLAY`/`WAYLAND_DISPLAY`, `"xvfb"` wraps with `xvfb-run -a`, `"host"` / `--gui` forwards host display).
-   - Write a unique per-invocation wrapper `C:\winesmith\tmp\run-<pid>-<seq>.cmd` setting merged Windows `PATH` and `[env]`, run it via the active runner, and remove the wrapper file on exit.
-   - Optionally keep `wineserver -p<secs>` alive to avoid cold restarts between consecutive steps.
-   - Forward stdin, stdout, stderr, POSIX signals, and exact child exit codes.
-6. For Linux Host steps (`host = "..."`), execute via `/bin/sh -euo pipefail -c` with resolved template variables and prefix paths in environment.
+Execution proceeds through DAG ordering, guard inspection, runtime preparation, and per-step invocation:
 
-## Visual Design
+1. Parse CLI arguments for `winesmith run <task> [KEY=VALUE ...]`, `winesmith exec [flags] -- <cmd...>`, or `winesmith shell`.
+2. Resolve the active target profile (`[windows]`, `--target <name>`, or `--all-targets`) and merge positional `KEY=VALUE` variables.
+3. Topologically sort the `depends` graph (reporting cyclic chains cleanly) and skip runner download and prefix creation when the resolved graph contains only `host` steps.
+4. Before running each task, scan Linux `/proc/<pid>/cmdline` and `/proc/<pid>/comm` for any `forbid_running` regex match, aborting with exit code `4` if found.
+5. Render MiniJinja templates (`{{ var }}`, `{{ winpath(path) }}`, `{{ prefix_drive_c }}`, `{% if ... %}`) and write a unique batch wrapper `C:\winesmith\tmp\wine-<pid>-<seq>.cmd` containing merged `PATH` and `[env]`. Execute Wine with the selected display adapter (`none`, `xvfb`, or `host`), keep `wineserver -p<secs>` alive if configured, and delete the wrapper file on drop.
+6. Run `host` steps via `/bin/sh -eu -c` in the rendered task working directory with `WINESMITH_PROJECT_ROOT`, `WINESMITH_PREFIX_DIR`, `WINESMITH_PREFIX_DRIVE_C`, and optional `WINESMITH_TARGET` exported.
+
+## Visual design
+
+The sequence diagram below traces `winesmith run` across Wine compilation, process guard checks, and Linux host steps:
 
 ```mermaid
 sequenceDiagram
@@ -42,24 +41,28 @@ sequenceDiagram
     participant Host as Linux Host Shell
 
     User->>CLI: winesmith run install config=Release
-    CLI->>CLI: Resolve depends DAG & render MiniJinja + winpath()
-    CLI->>Wine: Execute build step via unique C:\winesmith\tmp\run-PID-1.cmd
+    CLI->>CLI: Sort depends DAG and render MiniJinja + winpath()
+    CLI->>Wine: Execute build step via unique C:\winesmith\tmp\wine-PID-1.cmd
     Wine-->>CLI: Exit code 0
-    CLI->>Guard: Check forbid_running regexes
+    CLI->>Guard: Scan /proc for forbid_running regexes
     Guard-->>CLI: No conflicting process
-    CLI->>Host: Execute install host step
+    CLI->>Host: Execute install host step via /bin/sh -eu -c
     Host-->>CLI: Exit code 0
     CLI-->>User: Exit code 0
 ```
 
 ## Implementation
 
-### Safe Path Translation Rules
+### Safe path translation rules
 
-- `winpath("relative/or/abs/path")` canonicalizes the Linux path. If the path falls under a configured `[mounts]` drive (for example `w = "."`), it emits `W:\...`; otherwise it emits `Z:\...`.
-- In `winesmith exec`, arguments starting with `/` that do NOT correspond to an existing Linux filesystem path (such as `/p:Configuration=Release`, `/DVersion=1.0`, `/c`) MUST NEVER be rewritten to `Z:\...`. Only arguments matching an existing local path (or explicit `./`, `../`, `~/`) are eligible when safe path translation is active.
+Two translation rules keep mixed Linux paths and Windows slash switches intact:
 
-### Real-World Parity Manifest (`CoopCourier/winesmith.toml`)
+- `winpath("relative/or/abs/path")` normalizes the path relative to `project_root`. When the path sits inside a configured `[mounts]` directory (such as `w = "."`), it emits `W:\...`; otherwise it falls back to `Z:\...`.
+- Inside `winesmith exec`, slash-prefixed flags (`/p:Configuration=Release`, `/c`, `/VERYSILENT`, `/DVersion=1.0`) pass through untouched unless the token names an existing Linux file or directory. Tokens starting explicitly with `./`, `../`, or `~/` also trigger translation.
+
+### Validated parity manifest (`CoopCourier/winesmith.toml`)
+
+This manifest replaced `CoopCourier`'s `Makefile` and `scripts/neorune.nu` while keeping local Steam game paths in gitignored `winesmith.local.toml`:
 
 ```toml
 [project]
@@ -78,15 +81,20 @@ version = "Proton 9.0"
 mode = "shared"
 name = "neorune-net10"
 
+[mounts]
+w = "."
+
 [vars]
 config = "Debug"
+profile = false
 mod_name = "CoopCourier"
 project = "source/CoopCourier.csproj"
+out = "Release"
 game_dir = ""
 game_compat_data = ""
 
 [symlinks]
-"users/steamuser/AppData/Local/Dungeons2/Saved/SaveGames" = "{{ game_compat_data }}/pfx/drive_c/users/steamuser/AppData/Local/Dungeons2/Saved/SaveGames"
+"users/steamuser/AppData/Local/Dungeons2/Saved/SaveGames" = "{% if game_compat_data %}{{ game_compat_data }}/pfx/drive_c/users/steamuser/AppData/Local/Dungeons2/Saved/SaveGames{% endif %}"
 
 [toolchains.dotnet]
 version = "10.0.403"
@@ -94,28 +102,38 @@ shared_nuget_cache = true
 templates = ["NeoRune.Templates"]
 tools = ["NeoRune.Tool"]
 post_install = [
-  { host = "python3 scripts/patch-neorune.py {{ prefix_drive_c }}/users/steamuser/.dotnet/tools/.store/neorune.tool/1.0.0/neorune.tool/1.0.0/tools/net10.0/any/neorune.dll" }
+  { host = "python3 scripts/patch-neorune.py '{{ prefix_drive_c }}/users/steamuser/.dotnet/tools/.store/neorune.tool/1.0.0/neorune.tool/1.0.0/tools/net10.0/any/neorune.dll'" }
 ]
 
 [tasks.build]
-description = "Build CoopCourier mod inside Wine"
+description = "Build CoopCourier mod with .NET 10 inside Proton"
 run = "dotnet build {{ winpath(project) }} -c {{ config }} -p:NeoRuneInstall=false -p:AllowMissingPrunePackageData=true{% if profile %} -p:NeoRuneProfile=true{% endif %}"
 
 [tasks.test]
-description = "Run NeoRune test suite"
+description = "Run NeoRune test suite for CoopCourier"
 run = "neorune test --project {{ winpath(project) }}"
 
 [tasks.install]
 description = "Install compiled .pak files into Minecraft Dungeons II ~mods"
 forbid_running = ["(?i)Dungeons.*\\.exe"]
-host = "mkdir -p '{{ game_dir }}/Dungeons/Content/Paks/~mods/{{ mod_name }}' && cp -r source/bin/NeoRune/Pak/. '{{ game_dir }}/Dungeons/Content/Paks/~mods/{{ mod_name }}'"
+host = """
+if [ -z '{{ game_dir }}' ]; then
+  echo 'Set `game_dir` in winesmith.local.toml or pass `game_dir=/path/to/game`.' >&2
+  exit 2
+fi
+mkdir -p '{{ game_dir }}/Dungeons/Content/Paks/~mods/{{ mod_name }}'
+cp -r source/bin/NeoRune/Pak/. '{{ game_dir }}/Dungeons/Content/Paks/~mods/{{ mod_name }}'
+"""
 
 [tasks.clean]
-description = "Remove local build outputs"
+description = "Remove local build outputs (bin and obj)"
 host = "rm -rf source/bin source/obj"
 ```
 
-### Edge Cases and Constraints
+### Edge cases and constraints
 
-- Zero-config ad-hoc invocations (`winesmith exec --win win7 --arch win32 --toolchain python@3.8.10 -- python --version`) synthesize an ephemeral target spec in memory and reuse the spec-hashed shared prefix without requiring `winesmith.toml`.
-- Wrapper `.cmd` cleanup MUST run in a drop guard even on `SIGINT`/`SIGTERM` or non-zero exit codes so `C:\winesmith\tmp\` does not leak stale batch files.
+Ad-hoc runs and signal interruption rely on strict cleanup invariants:
+
+- Zero-config invocations (`winesmith exec --win win7 --arch win32 --toolchain python@3.8.10 -- python --version`) build an in-memory target spec and reuse the spec-hashed shared prefix without requiring `winesmith.toml`.
+- `WrapperGuard` deletes each temporary `wine-<pid>-<seq>.cmd` script in `Drop`, including after non-zero child exits or `SIGINT`/`SIGTERM` forwarding.
+- Across `--all-targets`, targets execute sequentially and abort immediately with the failing target's exact exit code.

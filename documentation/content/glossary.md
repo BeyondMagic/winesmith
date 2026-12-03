@@ -4,203 +4,203 @@ icon: lucide/book-a
 
 # Glossary
 
-Centralized definitions for domain, Wine, build-system, and engineering terminology. Terms defined at level-3 headings (`### Term`) are linked and displayed as tooltips on first mention across the documentation via `zensical-glossary`.
+Domain terminology for Wine, build toolchains, testing, and repository governance lives here so `zensical-glossary` renders tooltips on first mention across documentation pages.
 
-## Documentation and Governance
+## Documentation and governance
 
 ### Decision Record
 <!-- zensical-glossary-aliases: ADR, ADRs, Architectural Decision Record, Decision Records -->
 
-A document capturing an architectural, product, design, operational, security, social, or strategic decision, including context, constraints, considered alternatives, chosen approach, and consequences.
+A document recording an architectural, product, design, operational, security, social, or strategic decision alongside context, constraints, considered alternatives, chosen policy, and consequences.
 
 ### Feature Record
 <!-- zensical-glossary-aliases: Feature Records, Feature Specification, Feature Specifications -->
 
-A specification document defining the context, benchmarks, user interaction flows, visual design, and implementation details for a user-facing or system feature.
+A specification defining the context, benchmarks, user interaction flows, diagrams, and technical constraints for a subsystem or user-facing capability.
 
 ### RFC 2119
 <!-- zensical-glossary-aliases: RFC-2119, RFC2119 -->
 
-A specification standard defining requirement levels for capitalized keywords: MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED, MAY, and OPTIONAL.
+An internet engineering specification defining requirement levels for capitalized keywords: `MUST`, `MUST NOT`, `REQUIRED`, `SHALL`, `SHALL NOT`, `SHOULD`, `SHOULD NOT`, `RECOMMENDED`, `MAY`, and `OPTIONAL`.
 
 ### Conventional Commits
 <!-- zensical-glossary-aliases: Conventional Commit, conventional commit, conventional commits -->
 
-A structured commit message convention (`type(scope): description`) providing machine-readable version history and automated changelog generation.
+A commit message format (`type(scope): description`) that keeps history structured for automated changelogs and release notes.
 
 ### Semantic Versioning
 <!-- zensical-glossary-aliases: SemVer, Semantic Version, semantic versioning -->
 
-A software release versioning convention structured as `MAJOR.MINOR.PATCH`, distinguishing breaking changes, backward-compatible additions, and bug fixes.
+A version scheme formatted as `MAJOR.MINOR.PATCH` distinguishing incompatible API changes, backward-compatible additions, and bug fixes.
 
 ### Practical Software Measurement
 <!-- zensical-glossary-aliases: PSM -->
 
-An information-driven measurement process that gives engineers and maintainers objective quantitative indicators of project progress and quality.
+A quantitative measurement framework connecting project goals to metrics that track progress, churn, and workload.
 
 ### ISO/IEC 15939
 <!-- zensical-glossary-aliases: ISO 15939, ISO/IEC 15939:2017 -->
 
-An international standard defining software and systems engineering measurement processes from information needs to quantitative indicators.
+An international standard specifying software and systems engineering measurement processes from information needs to concrete indicators.
 
-## Architecture and Modeling
+## Architecture and modeling
 
 ### Data-Flow Diagram
 <!-- zensical-glossary-aliases: DFD, DFDs, Data Flow Diagram, Data-Flow Diagrams -->
 
-A visual model tracing how data moves through a system, mapping input ingestion, functional transformations, data stores, and emitted outputs across boundaries.
+A diagram tracing how inputs move across functional transformations, persistent stores, and outputs.
 
 ### Use-Case Diagram
 <!-- zensical-glossary-aliases: Use-Case Diagrams, use-case diagram, use-case diagrams, Use Case, Use Cases -->
 
-A visual model depicting interactions between external actors (users, CI systems, external services) and the discrete actions provided by the system.
+A diagram showing external actors (developers, CI runners, Nushell users) and the discrete actions they initiate.
 
 ### Functional Requirement
 <!-- zensical-glossary-aliases: FR, Functional Requirements, functional requirement, functional requirements -->
 
-A specification of a behavior, service, calculation, or concrete operation that the software system must perform.
+A concrete behavior, command contract, or data transformation that the software performs.
 
 ### Non-Functional Requirement
 <!-- zensical-glossary-aliases: NFR, Non-Functional Requirements, non-functional requirement, non-functional requirements -->
 
-A specification of system-wide quality constraints, including performance, security, reliability, portability, and maintainability thresholds.
+A cross-cutting system constraint governing portability, integrity verification, locking concurrency, latency, or headless operation.
 
 ### Quality Factor
 <!-- zensical-glossary-aliases: Quality Factors, quality factor, quality factors, Quality Attribute, Quality Attributes -->
 
-An observable, measurable software quality attribute (such as survivability, supportability, safety, or evolvability) used to evaluate design trade-offs.
+A measurable engineering attribute (such as survivability, supportability, safety, or evolvability) used to resolve architectural trade-offs.
 
 ### Class Diagram
 <!-- zensical-glossary-aliases: Class Diagrams, class diagram, class diagrams -->
 
-A static structure diagram describing types, traits, interfaces, attributes, methods, and relationships in a system.
+A static model describing struct types, enums, traits, fields, and methods in a software design.
 
 ### Object Diagram
 <!-- zensical-glossary-aliases: Object Diagrams, object diagram, object diagrams -->
 
-A structural diagram depicting a snapshot of instantiated objects and their runtime relationships at a specific point in execution.
+A static diagram showing instantiated runtime objects and their concrete relationships at one moment in execution.
 
-## Software Licensing and Distribution
+## Software licensing and distribution
 
 ### Permissive License
 <!-- zensical-glossary-aliases: permissive license, permissive licenses, Permissive Licenses -->
 
-An open-source license (such as MIT or Apache-2.0) that permits commercial use, modification, and proprietary distribution with attribution.
+An open-source license such as `MIT` or `Apache-2.0` that permits proprietary redistribution with attribution.
 
 ### Copyleft
 <!-- zensical-glossary-aliases: copyleft, Copyleft License, copyleft license, copyleft licenses -->
 
-A licensing rule (such as GPL or AGPL) requiring derivative works and modified versions to be distributed under equivalent open-source license terms.
+A licensing term (such as GPL or AGPL) requiring modified or derivative works to remain under equivalent source-sharing terms.
 
 ### SPDX
 <!-- zensical-glossary-aliases: SPDX Identifier, SPDX License Identifier, Software Package Data Exchange -->
 
-A standardized registry of short license identifiers (such as `MIT`, `Apache-2.0`, or `AGPL-3.0-or-later`) used to express software licenses unambiguously.
+A standard catalog of short license identifiers (`MIT`, `Apache-2.0`, `AGPL-3.0-or-later`) for machine-readable license metadata.
 
 ### Compilation Output Exception
 <!-- zensical-glossary-aliases: Output Exception, GCC-style Exception -->
 
-An Additional Permission under Section 7 of GNU AGPLv3 clarifying that binaries, installers, wrapper scripts, lockfiles, and shell completions generated by running `winesmith` are not covered by AGPL-3.0.
+An Additional Permission under Section 7 of GNU AGPLv3 excluding user source files, compiled Windows binaries, installers, lockfiles, wrapper scripts, and shell completions generated by running `winesmith` from AGPL-3.0 copyleft.
 
-## AI and Collaboration Guidelines
+## AI and collaboration guidelines
 
 ### Generative AI
 <!-- zensical-glossary-aliases: GenAI, generative AI, AI tools -->
 
-Large language models and automated assistants used to draft source code, documentation, test suites, or design artifacts under human supervision.
+Language models and coding assistants used under human supervision to draft code, documentation, or test cases.
 
 ### Meat-Proxy
 <!-- zensical-glossary-aliases: meat-proxy, meat proxy, meat-proxies -->
 
-An anti-pattern where a human copy-pastes AI outputs or review comments without understanding, validating, or taking responsibility for the content.
+A review failure where a human submits AI-generated patches or comments without understanding, running, or verifying the content.
 
-## Design and User Experience
+## Design and user experience
 
 ### Intuitive
 <!-- zensical-glossary-aliases: intuitiveness, intuitive interface, intuitive design -->
 
-A heuristic judgment of usability based on transferred domain knowledge, where interface patterns match a user's existing mental models.
+Usability grounded in familiar conventions so command flags and outputs match expectations formed in similar CLI tools.
 
 ### Interaction Paradigm
 <!-- zensical-glossary-aliases: interaction paradigm, interaction paradigms, UX paradigm, UX paradigms -->
 
-The conceptual model and grammar (such as CLI subcommands, declarative manifests, or structured pipelines) governing how users interact with a system.
+The command grammar, configuration model, and feedback conventions governing how users operate the tool.
 
 ### Progressive Disclosure
 <!-- zensical-glossary-aliases: progressive disclosure -->
 
-A design pattern that starts with minimal defaults and exposes advanced controls (target matrices, custom recipes, lockfiles) only when requested.
+An interface design pattern starting with minimal defaults (`winesmith exec`) and revealing advanced options (`--target`, `--all-targets`, `--locked`) only when needed.
 
-## Testing and Quality Assurance
+## Testing and quality assurance
 
 ### Test Pyramid
 <!-- zensical-glossary-aliases: test pyramid, testing pyramid -->
 
-A testing strategy favoring a broad base of fast unit tests, a middle layer of hermetically mocked integration tests, and a narrow top of live end-to-end tests.
+A verification layout combining a fast base of offline unit tests, hermetic CLI integration suites in the middle, and selective live Wine E2E checks at the top.
 
 ### White-Box Testing
 <!-- zensical-glossary-aliases: white-box testing, white box testing, structural testing -->
 
-A verification method designed with visibility into internal module logic, branch conditions, and private data structures.
+Testing written with direct access to internal functions, parsers, state structs, and branch logic.
 
 ### Black-Box Testing
 <!-- zensical-glossary-aliases: black-box testing, black box testing, behavioral testing -->
 
-A verification method evaluating behavior strictly against external interfaces, CLI contracts, and exit codes without relying on internal implementation details.
+Testing executed strictly against public CLI arguments, exit codes, generated lockfiles, and `stdout`/`stderr` streams.
 
 ### Continuous Integration
 <!-- zensical-glossary-aliases: CI, continuous integration -->
 
-The practice of automatically formatting, linting, testing, and validating builds on every commit or pull request.
+Automated formatting, linting, testing, and documentation checks executed on every commit or pull request.
 
 ### Static Analysis
 <!-- zensical-glossary-aliases: static analysis, static code analysis, linter, linters -->
 
-Automated inspection of source code without execution (such as `clippy`) to detect logic defects, unsafe patterns, and style violations.
+Automated source inspection (`clippy`, compiler lints) run without executing target binaries.
 
-## Wine, Build Toolchains, and Shell Domain
+## Wine, build toolchains, and shell domain
 
 ### Wine
 <!-- zensical-glossary-aliases: WINE -->
 
-A compatibility layer that translates Windows system calls into POSIX calls on Linux so Windows binaries execute natively without virtual machine overhead.
+A compatibility layer that translates Windows API and system calls into POSIX calls on Linux without virtual machine overhead.
 
 ### WoW64
 <!-- zensical-glossary-aliases: wow64, amd64-wow64, staging-amd64-wow64 -->
 
-Wine's 64-bit translation mode allowing 32-bit Windows binaries to execute on a pure 64-bit Linux host without installing 32-bit Linux multilib libraries.
+Wine's 64-bit thunking architecture enabling 32-bit Windows binaries to execute on pure 64-bit Linux hosts without host 32-bit multilib libraries.
 
 ### Wine Prefix
 <!-- zensical-glossary-aliases: wine prefix, Wine prefix, prefix, prefixes, WINEPREFIX -->
 
-A directory containing a virtual Windows `drive_c`, registry hives (`system.reg`, `user.reg`), and `dosdevices/` drive mappings isolating one Windows build environment.
+A directory tree holding a virtual Windows `drive_c`, registry hives (`system.reg`, `user.reg`), and `dosdevices/` drive symlinks for one isolated Windows environment.
 
 ### Proton
 <!-- zensical-glossary-aliases: Steam Proton, GE-Proton, compatdata -->
 
-Valve's Wine-based compatibility distribution (and community builds like GE-Proton) that stores prefixes under a nested `pfx/` directory alongside Steam compatibility tooling.
+Valve's Wine-based compatibility runtime (and community GE-Proton builds) that nests prefixes under a `pfx/` subdirectory and uses Steam compatibility environment variables.
 
 ### Runner
 <!-- zensical-glossary-aliases: runner, runners, Wine Runner, Wine runner -->
 
-A concrete Wine or Proton binary distribution managed or discovered by `winesmith` (Kron4ek portable builds, host system Wine, Steam Proton, or GE-Proton).
+A concrete Wine or Proton distribution resolved by `winesmith` from portable Kron4ek archives, system `PATH` Wine, Steam Proton, GE-Proton, or local paths.
 
 ### Toolchain Recipe
 <!-- zensical-glossary-aliases: toolchain recipe, toolchain recipes, recipe, recipes -->
 
-A built-in or user-declared provisioning definition describing how to download, verify, unpack or install, and expose a Windows compiler, runtime, or packager inside a Wine prefix.
+A built-in or user-configured installer specification describing how to fetch, verify, unpack or install, and expose a Windows SDK or packager inside a prefix.
 
 ### Lockfile
 <!-- zensical-glossary-aliases: lockfile, winesmith.lock -->
 
-A committed TOML manifest (`winesmith.lock`) pinning exact resolved download URLs and SHA-256 digests for runners and toolchains to guarantee repeatable builds.
+A committed TOML file (`winesmith.lock`) pinning resolved download URLs and SHA-256 digests for repeatable CI builds.
 
 ### Xvfb
 <!-- zensical-glossary-aliases: xvfb, xvfb-run -->
 
-The X Virtual Framebuffer display server, used on demand (`display = "xvfb"`) to satisfy Windows installers that require a graphical display handle in headless or CI environments.
+The X Virtual Framebuffer display server, invoked on demand (`display = "xvfb"`) for Windows installers that expect an X11 display handle on headless machines.
 
 ### Nushell
 <!-- zensical-glossary-aliases: nu, nushell -->
 
-A structured-data shell supporting parse-time external command signatures (`extern --strict`), automatic structured output decoding (`@structured`), and argument-forwarding wrappers (`def --wrapped`).
+A structured-data shell supporting `extern --strict` flag checks, `@structured` JSON auto-decoding, and `def --wrapped` passthrough wrappers.

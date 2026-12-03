@@ -8,42 +8,46 @@ icon: lucide/scale
 - **Status:** Accepted
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
-- **Question:** Under what license terms will this project's source code, documentation, and build outputs be governed?
+- **Question:** Under what license terms are the source code, documentation, and build outputs governed?
 
 ## Context
 
-A software project without a license defaults to exclusive copyright, blocking lawful use, modification, and redistribution. Because `winesmith` orchestrates compilers, emits temporary `.cmd` wrappers, writes `winesmith.lock`, and generates Nushell completion scripts, users need clear legal assurance that building proprietary or permissively licensed software with `winesmith` does not place their build outputs under copyleft.
+Software published without a license defaults to all rights reserved, which stops third parties from modifying or redistributing it lawfully. Because `winesmith` orchestrates compilers, writes temporary `.cmd` wrappers, generates `winesmith.lock`, and emits Nushell completion scripts, users need assurance that compiling commercial or permissively licensed projects with `winesmith` does not place their build outputs under copyleft.
 
-## Requirements and Restrictions
+## Requirements and restrictions
 
-- **Copyleft for Tool Modifications:** Modifications to `winesmith` itself, including modified versions exposed through a network build service, MUST remain open-source under strong copyleft terms.
-- **Unrestricted Build Outputs:** Compiling, testing, or packaging software with `winesmith` MUST NOT impose AGPL-3.0 obligations on the compiled Windows binaries, installers, source repositories, lockfiles, wrapper scripts, or generated shell completions.
-- **Dependency Compatibility:** All Rust crate dependencies MUST be compatible with `AGPL-3.0-or-later` (standard `MIT`, `Apache-2.0`, `BSD`, `ISC`, or `MPL-2.0` crates).
+Three licensing constraints govern source code, third-party crates, and generated outputs:
+
+- Modifications to `winesmith` itself, including modified copies operated over a network build service, MUST remain available under strong copyleft terms.
+- Compiling, testing, or packaging software with `winesmith` MUST NOT apply AGPL-3.0 obligations to user source repositories, compiled Windows binaries, installers, lockfiles, `.cmd` wrappers, or generated shell completions.
+- All Rust crate dependencies MUST use licenses compatible with `AGPL-3.0-or-later`, such as `MIT`, `Apache-2.0`, `BSD`, `ISC`, or `MPL-2.0`.
 
 ## Alternatives
 
-- **MIT / Apache-2.0 (Permissive):** High adoption and simple terms, yet allows third parties to fork `winesmith` into closed-source commercial build platforms without contributing fixes back.
-- **GPL-3.0-or-later (Strong Copyleft):** Keeps distributed binaries open-source, yet does not close the hosted network-service loophole covered by AGPL.
-- **Plain AGPL-3.0-or-later (Without Exception):** Protects the tool and hosted services, yet creates uncertainty for developers worried that generated wrapper scripts or build artifacts might be treated as derivative works.
+Three licensing models were compared before selecting the repository license:
+
+- Permissive licenses (`MIT` or `Apache-2.0`) keep adoption simple while letting third parties embed modified versions in closed-source commercial platforms without sharing fixes upstream.
+- Plain `GPL-3.0-or-later` enforces source disclosure for distributed binaries, though modified builds running solely behind hosted CI APIs do not trigger distribution clauses.
+- Plain `AGPL-3.0-or-later` without an additional permission closes the hosted-service gap, yet leaves users uncertain whether generated `.cmd` wrappers, lockfiles, or compiled outputs might fall under Section 5.
 
 ## Decision
 
-Distribute `winesmith` under `AGPL-3.0-or-later` (`LICENSE`) paired with a Compilation Output Exception (`COPYING.EXCEPTION`) granted as an Additional Permission under Section 7 of GNU AGPLv3, modeled after the GCC Runtime Library Exception and Bison Exception:
+Distribute `winesmith` under `AGPL-3.0-or-later` in `LICENSE`, paired with an explicit Compilation Output Exception in `COPYING.EXCEPTION` granted under Section 7 of GNU AGPLv3 and modeled after the GCC Runtime Library Exception and GNU Bison Exception.
 
-1. Running `winesmith` to build, test, or package any project does NOT cause the project's source code, compiled binaries, libraries, or Windows installers to fall under AGPL-3.0.
-2. Machine-generated artifacts emitted by `winesmith` during normal operation (temporary `.cmd` wrapper scripts, `winesmith.lock`, `winesmith-state.json`, and `winesmith completions nu` scripts) MAY be used, modified, and redistributed under any license terms.
-3. Modifications to `winesmith` source code, recipes, or hosted network wrappers remain strictly governed by `AGPL-3.0-or-later`.
+That combination establishes three legal rules:
 
-Documentation in `documentation/` is covered under the same repository license unless explicitly noted otherwise.
+1. Running `winesmith` to compile, test, or package any project imposes no AGPL-3.0 terms on that project's source files, binaries, libraries, or installers.
+2. Artifacts emitted by `winesmith` during normal operation (temporary `.cmd` scripts, `winesmith.lock`, `winesmith-state.json`, and output from `winesmith completions nu`) MAY be used, edited, and distributed under any license.
+3. Changes to `winesmith` source code, recipes, or hosted wrappers around modified builds remain governed by `AGPL-3.0-or-later`.
+
+Documentation under `documentation/` carries the same license unless a file states otherwise.
 
 ## Consequences
 
 ### Positives
 
-- Developers using any license (open-source or proprietary) can safely adopt `winesmith` as a build tool without legal ambiguity over build artifacts.
-- Improvements made to `winesmith` itself, including hosted CI or SaaS wrappers, stay open to the community.
+Developers building either open-source or proprietary Windows software can adopt `winesmith` without copyleft spillover onto compiled artifacts. Upstream fixes made to `winesmith` and hosted modifications remain open to the community.
 
 ### Negatives
 
-- Contributors must accept `AGPL-3.0-or-later` plus the Section 7 exception, and any future license change requires consent from all copyright holders.
-- Corporate legal teams unfamiliar with Section 7 compilation exceptions may take extra review time compared to MIT.
+Contributors must accept `AGPL-3.0-or-later` with the Section 7 output exception, so any future re-licensing would require agreement from all copyright holders. Corporate legal reviewers unfamiliar with GCC-style Section 7 exceptions may spend extra time reviewing `COPYING.EXCEPTION` compared to an MIT codebase.

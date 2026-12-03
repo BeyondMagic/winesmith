@@ -8,25 +8,27 @@ icon: lucide/list-checks
 - **Status:** Accepted
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
-- **Question:** What functional and non-functional requirements MUST the system satisfy, in what priority order, and with what categorical dependencies?
+- **Question:** What functional and non-functional requirements MUST the system satisfy, in what priority order, and with what dependencies?
 
 ## Context
 
-This record defines the complete functional and non-functional baseline for `winesmith` before Rust implementation begins. Functional requirements are grouped into nine enumerated categories ordered from highest priority first, with explicit categorical dependencies and status tracking. Individual workflows are detailed in [Feature Records](../feature-record/index.md).
+This record defines the functional and non-functional requirements baseline for `winesmith`. Functional requirements are grouped into nine prioritized categories with explicit dependency tracking, mapped in detail across [Feature Records](../feature-record/index.md).
 
-## Category Dependency Graph
+## Category dependency graph
+
+The Mermaid diagram below maps how higher-level execution, recipe, task, diagnostics, and shell integration categories depend on foundational configuration, runner, and prefix layers:
 
 ```mermaid
 --8<-- "decision-record/category-dependencies.mmd"
 ```
 
-## Functional Requirements
+## Functional requirements
 
-Each category and requirement below is ordered from most important first using the **infinitive verb + object** convention.
+Each category lists concrete capabilities using an infinitive verb and direct object.
 
-### 1. Configuration, Manifest and Lockfile Management
+### 1. Configuration, manifest, and lockfile management
 
-**Dependencies:** None
+Category 1 has no upstream dependencies. The eight requirements below specify config loading, templating, and lockfile enforcement:
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
@@ -39,9 +41,9 @@ Each category and requirement below is ordered from most important first using t
 | 1.7 | Enforce exact lockfile resolution and checksums under `--locked` mode; | Done |
 | 1.8 | Verify inline `sha256` digests declared in manifests or custom recipes; | Done |
 
-### 2. Wine and Proton Runner Provisioning
+### 2. Wine and Proton runner provisioning
 
-**Dependencies:** Category 1
+Category 2 depends on Category 1 and specifies how portable and local runners are located, verified, and stored:
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
@@ -52,11 +54,11 @@ Each category and requirement below is ordered from most important first using t
 | 2.5 | Discover local Steam Proton and GE-Proton builds from standard Steam directories and `libraryfolders.vdf`; | Done |
 | 2.6 | Download and extract pinned `ge-proton:<tag>` runners when configured; | Done |
 | 2.7 | Support explicit local runner paths (`proton:/path`, `wine:/path`); | Done |
-| 2.8 | Support traditional multiarch `staging-amd64` / `amd64` Kron4ek builds when legacy `win32` compatibility is requested; | Done |
+| 2.8 | Support traditional multiarch `staging-amd64` and `amd64` Kron4ek builds when legacy `win32` compatibility is requested; | Done |
 
-### 3. Windows Prefix Lifecycle and Isolation
+### 3. Windows prefix lifecycle and isolation
 
-**Dependencies:** Category 1, Category 2
+Category 3 depends on Categories 1 and 2 and defines prefix initialization, locking, mounts, symlinks, and drift handling:
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
@@ -70,11 +72,11 @@ Each category and requirement below is ordered from most important first using t
 | 3.8 | Create configured Windows drive letter mounts under `dosdevices/`; | Done |
 | 3.9 | Create configured host-to-prefix symlinks inside `drive_c`; | Done |
 | 3.10 | Apply declarative DLL overrides (`WINEDLLOVERRIDES`) and registry entries; | Done |
-| 3.11 | Remove managed prefix directories cleanly on `distclean` or `env rm`; | Done |
+| 3.11 | Remove managed prefix directories cleanly on `env rm` or `env prune`; | Done |
 
-### 4. Command Execution, Headless Control and Path Translation
+### 4. Command execution, headless control, and path translation
 
-**Dependencies:** Category 2, Category 3
+Category 4 depends on Categories 2 and 3 and defines isolated `.cmd` execution, display adapters, and path conversion:
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
@@ -89,84 +91,88 @@ Each category and requirement below is ordered from most important first using t
 | 4.9 | Maintain optional persistent `wineserver` (`wineserver -p`) to eliminate cold-start latency across multi-step builds; | Done |
 | 4.10 | Launch interactive Wine shell (`cmd.exe` with loaded environment) via `winesmith shell`; | Done |
 
-### 5. Toolchain Recipes and Dependency Provisioning
+### 5. Toolchain recipes and dependency provisioning
 
-**Dependencies:** Category 1, Category 3, Category 4
+Category 5 depends on Categories 1, 3, and 4 and defines built-in SDK installers, custom packages, and download caching:
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
-| 5.1 | Execute generic custom recipe primitives (download, verify SHA-256, extract `.zip`/`.tar.xz`/`.tar.gz`/`.7z`, run silent `.msi`/`.exe`, register `PATH`/`env`, apply DLL overrides/registry, run Wine or Host `post_install` hooks); | Done |
+| 5.1 | Execute generic custom recipe primitives (download, verify SHA-256, extract `.zip`/`.tar.xz`/`.tar.gz`/`.7z`, run unattended `.msi`/`.exe`, register `PATH`/`env`, apply DLL overrides/registry, run Wine or host `post_install` hooks); | Done |
 | 5.2 | Provision built-in `.NET SDK` recipe (`win-x64`/`win-x86`, `DOTNET_ROOT`, shared host `NUGET_PACKAGES`, global `dotnet tool` installs, `dotnet new` templates); | Done |
-| 5.3 | Provision built-in `Python for Windows` recipe (portable Windows Python, `pip` bootstrap, shared `PIP_CACHE_DIR`, declarative `packages` list); | Done |
-| 5.4 | Provision built-in `Inno Setup` recipe (silent install/unpack and `ISCC.exe` `PATH` registration); | Done |
-| 5.5 | Provision built-in `NSIS` recipe (portable zip extraction and `makensis.exe` `PATH` registration); | Done |
+| 5.3 | Provision built-in `Python for Windows` recipe (portable NuGet Windows Python, `pip` bootstrap, shared `PIP_CACHE_DIR`, declarative `packages` list); | Done |
+| 5.4 | Provision built-in `Inno Setup` recipe (unattended installation into `C:\tools\inno` and `ISCC.exe` `PATH` registration); | Done |
+| 5.5 | Provision built-in `NSIS` recipe (portable zip extraction into `C:\tools\nsis` and `makensis.exe` `PATH` registration); | Done |
 | 5.6 | Execute optional `winetricks` verbs when declared in a manifest or recipe; | Done |
-| 5.7 | Warn on known Windows-version incompatibilities (for example, `.NET 8+` or `Python 3.9+` targeting `win7`); | Done |
+| 5.7 | Warn on known Windows-version incompatibilities (for example, `.NET 7+`, `Python 3.9+`, or `Inno Setup 7+` targeting `win7`); | Done |
 | 5.8 | Cache all downloaded SDK installers and archives in `$XDG_CACHE_HOME/winesmith/downloads`; | Done |
 
-### 6. Hybrid Task Runner and Process Guards
+### 6. Hybrid task runner and process guards
 
-**Dependencies:** Category 1, Category 4, Category 5
+Category 6 depends on Categories 1, 4, and 5 and covers task graphs, host process checks, and matrix runs:
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
-| 6.1 | Execute single-step and multi-step `[tasks.<name>]` mixing Wine steps and Linux Host steps; | Done |
+| 6.1 | Execute single-step and multi-step `[tasks.<name>]` mixing Wine steps and Linux host steps; | Done |
 | 6.2 | Resolve and run task dependency DAGs (`depends`) with cycle detection; | Done |
 | 6.3 | Override task variables from CLI arguments (`winesmith run build config=Release`); | Done |
 | 6.4 | Evaluate `forbid_running` host process regex guards before starting guarded tasks; | Done |
 | 6.5 | Execute tasks across a single target (`--target <name>`) or full matrix (`--all-targets`); | Done |
-| 6.6 | Execute zero-config ad-hoc Wine commands (`winesmith exec --win win7 --toolchain python@3.8 -- ...`); | Done |
+| 6.6 | Execute zero-config ad-hoc Wine commands (`winesmith exec --win win7 --toolchain python@3.8.10 -- ...`); | Done |
 
-### 7. Diagnostics, Scaffolding and CLI Ergonomics
+### 7. Diagnostics, scaffolding, and CLI ergonomics
 
-**Dependencies:** Category 1, Category 2, Category 3, Category 5, Category 6
+Category 7 depends on Categories 1, 2, 3, 5, and 6 and covers inspection, starter templates, and JSON output:
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
-| 7.1 | Audit host tools, runners, prefix integrity, Windows registry version, mounts, and toolchains via `winesmith doctor`; | Done |
+| 7.1 | Audit host tools, runners, prefix integrity, Windows registry version, mounts, symlinks, and toolchains via `winesmith doctor`; | Done |
 | 7.2 | Support `--json` structured output across all query subcommands (`env list`, `env inspect`, `runner list`, `runner detect`, `tasks`, `config`, `doctor`); | Done |
 | 7.3 | Scaffold starter `winesmith.toml` templates (`dotnet`, `python`, `packaging`, `minimal`) via `winesmith init`; | Done |
 | 7.4 | List, inspect, and prune managed prefixes and downloaded runners via `winesmith env` and `winesmith runner`; | Done |
 | 7.5 | Print effective merged configuration and resolved paths via `winesmith config`; | Done |
 | 7.6 | Control diagnostic verbosity via `--verbose`, `--quiet`, and `WINEDEBUG` passthrough; | Done |
 
-### 8. Nushell Completions and Structured Shell Integration
+### 8. Nushell completions and structured integration
 
-**Dependencies:** Category 1, Category 2, Category 3, Category 5, Category 6, Category 7
+Category 8 depends on Categories 1, 2, 3, 5, 6, and 7 and covers shell signatures, wrappers, and tab candidates:
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
 | 8.1 | Generate complete Nushell integration script via `winesmith completions nu`; | Done |
-| 8.2 | Emit `extern --strict` signatures with flag descriptions and enum completions for all fixed-flag subcommands; | Done |
+| 8.2 | Emit `extern --strict` signatures with flag descriptions, long flags only, and enum completions for all fixed-flag subcommands; | Done |
 | 8.3 | Annotate query subcommands (`env list`, `env inspect`, `runner list`, `runner detect`, `tasks`, `config`, `doctor`) with `@structured [--json] { from json }`; | Done |
-| 8.4 | Emit `def --wrapped` wrappers for `winesmith exec` and `winesmith run` to forward arbitrary Windows flags, `--` operands, and `key=val` overrides; | Done |
+| 8.4 | Emit `def --wrapped` wrappers for `winesmith exec` and `winesmith run` to forward arbitrary Windows flags, `--` operands, and `key=value` overrides; | Done |
 | 8.5 | Expose hidden fast `winesmith __complete <kind>` subcommand returning JSON `{value, description}` candidate lists; | Done |
 | 8.6 | Bind dynamic Nushell custom completers for project tasks, task variables, targets, managed prefixes, installed runners, and built-in toolchains; | Done |
 | 8.7 | Install generated script into Nushell user autoload directory (`~/.config/nushell/autoload/winesmith.nu`) via `winesmith completions install nu`; | Done |
 | 8.8 | Validate generated Nushell script syntax and completer parsing against `nu` in automated tests; | Done |
 
-### 9. Licensing, Packaging and End-to-End Validation
+### 9. Licensing, packaging, and end-to-end validation
 
-**Dependencies:** Category 1, Category 2, Category 3, Category 4, Category 5, Category 6, Category 7, Category 8
+Category 9 depends on Categories 1 through 8 and covers legal notices, test coverage, real-world validation, and user documentation:
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
 | 9.1 | Author `LICENSE` (`AGPL-3.0-or-later`) and `COPYING.EXCEPTION` (Compilation Output Exception); | Done |
 | 9.2 | Write unit tests covering config layering, path translation, template rendering, lockfile hashing, task DAG resolution, and Nushell script generation; | Done |
-| 9.3 | Write integration tests verifying Wine prefix creation (`win7`/`win10`/`win11`), headless execution, and toolchain recipes; | Done |
+| 9.3 | Write integration and E2E tests verifying Wine prefix creation (`win7`/`win10`/`win11`), headless execution, and toolchain recipes; | Done |
 | 9.4 | Validate real-world parity by authoring a `winesmith.toml` for `CoopCourier` and running `setup`, `build`, and `test` end-to-end; | Done |
 | 9.5 | Document installation, TOML schema, recipes, Nushell setup, and CI usage in `README.md`; | Done |
 
-## Non-Functional Requirements
+## Non-functional requirements
 
-- **NFR-01 (Portability):** The compiled `winesmith` binary MUST execute on standard 64-bit Linux distributions (`x86_64-unknown-linux-gnu` and static `x86_64-unknown-linux-musl`) with zero runtime dependency on Nushell, Python, or 32-bit host multilib libraries when using the default WoW64 runner.
-- **NFR-02 (Integrity):** Every downloaded runner or toolchain artifact pinned in `winesmith.lock` or manifest `sha256` MUST be verified before extraction; hash mismatches MUST abort with a non-zero exit code and delete the corrupted file.
-- **NFR-03 (Concurrency Safety):** Concurrent `winesmith` invocations targeting the same shared prefix MUST NOT corrupt prefix initialization (guarded by advisory file locks) or clobber wrapper scripts (guarded by unique per-invocation `.cmd` filenames).
-- **NFR-04 (Completion Latency):** Hidden `winesmith __complete <kind>` invocations MUST execute locally without network calls or Wine startup, targeting under 50 ms on warm filesystem caches.
-- **NFR-05 (Headless Reliability):** Default builds (`display = "none"`) MUST succeed on SSH sessions and CI containers where neither `DISPLAY` nor `WAYLAND_DISPLAY` is set.
-- **NFR-06 (Deterministic Output):** Query subcommands invoked with `--json` MUST emit valid JSON to stdout and route all diagnostic logs strictly to stderr.
+Six system-wide constraints govern portability, integrity, locking, latency, headless execution, and JSON output across all subsystems:
 
-## Implementation Roadmap
+- `NFR-01` requires the compiled `winesmith` binary to run on 64-bit Linux distributions (`x86_64-unknown-linux-gnu` and static `x86_64-unknown-linux-musl`) with no runtime dependency on Nushell, Python, or 32-bit multilib libraries under the default WoW64 runner.
+- `NFR-02` mandates SHA-256 verification before extraction for every artifact pinned in `winesmith.lock` or manifest `sha256` fields, deleting corrupted temporary downloads and exiting non-zero on mismatch.
+- `NFR-03` prohibits concurrent corruption on shared prefixes by guarding prefix initialization with advisory file locks and isolating command wrappers via unique per-invocation `.cmd` filenames.
+- `NFR-04` requires hidden `winesmith __complete <kind>` calls to run locally without network requests or Wine launches within a 50 ms target on warm filesystem caches.
+- `NFR-05` requires default `display = "none"` runs to succeed in SSH sessions and CI containers without `DISPLAY` or `WAYLAND_DISPLAY`.
+- `NFR-06` mandates writing valid JSON solely to `stdout` and routing diagnostic status messages to `stderr` whenever `--json` is enabled.
+
+## Implementation roadmap
+
+Development proceeded across eight ordered phases matched to category dependencies:
 
 | Phase | Milestone | Dependencies | Status |
 | :--- | :--- | :--- | :--- |
@@ -181,19 +187,18 @@ Each category and requirement below is ordered from most important first using t
 
 ## Alternatives
 
-- **Unstructured Backlog Only:** Tracking capabilities solely in ad-hoc issue tickets hides categorical dependencies, weakens RFC 2119 traceability, and lets scope expand without review.
+Tracking requirements in ad-hoc issue tickets omits dependency edges, mixes mandatory invariants with optional features, and weakens traceability across milestones.
 
 ## Decision
 
-Adopt the nine prioritized functional requirement categories, six non-functional invariants, and eight-phase roadmap above as the authoritative v1 specification for `winesmith`. Update the `Status` column in each table as milestones complete.
+Adopt the nine prioritized functional requirement categories, six non-functional constraints, and eight-phase roadmap above as the authoritative v1 specification for `winesmith`. Maintainers update the `Status` column across each table as work finishes.
 
 ## Consequences
 
 ### Positives
 
-- Every module, test, and Feature Record traces directly to a numbered requirement ID (`1.1` through `9.5`) and non-functional invariant (`NFR-01` through `NFR-06`).
-- Explicit categorical dependencies prevent building higher-level task or completion layers before core config, runner, and prefix contracts stabilize.
+Every source module, integration test, and Feature Record maps directly to a numbered requirement ID (`1.1` through `9.5`) and non-functional rule (`NFR-01` through `NFR-06`). Explicit dependencies prevent building task orchestration or shell completion features before config, runner, and prefix layers stabilize.
 
 ### Negatives
 
-- Requirement tables and status flags must be kept synchronized with code progress during implementation.
+Maintainers must update status flags across tables whenever milestones advance or requirements change.
