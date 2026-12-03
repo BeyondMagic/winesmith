@@ -168,6 +168,32 @@ pub enum WinesmithError {
         help: String,
     },
 
+    #[error("prefix `{name}` could not be found")]
+    #[diagnostic(code(winesmith::prefix::not_found))]
+    PrefixNotFound {
+        name: String,
+        #[help]
+        help: String,
+    },
+
+    #[error("breaking structural drift on prefix `{name}`: {reason}")]
+    #[diagnostic(code(winesmith::prefix::drift))]
+    PrefixDrift {
+        name: String,
+        reason: String,
+        #[help]
+        help: String,
+    },
+
+    #[error("prefix provisioning failed for `{prefix}`: {reason}")]
+    #[diagnostic(code(winesmith::prefix::provision))]
+    PrefixProvision {
+        prefix: PathBuf,
+        reason: String,
+        #[help]
+        help: Option<String>,
+    },
+
     #[error("command `{feature}` is scheduled for {phase} and is not implemented yet")]
     #[diagnostic(
         code(winesmith::unimplemented),
@@ -193,7 +219,9 @@ impl WinesmithError {
             | Self::ManifestValidation(_)
             | Self::UnknownTarget { .. }
             | Self::UnknownTask { .. }
-            | Self::InvalidCliArg { .. } => exit_codes::CONFIG_OR_CLI,
+            | Self::InvalidCliArg { .. }
+            | Self::PrefixNotFound { .. }
+            | Self::PrefixDrift { .. } => exit_codes::CONFIG_OR_CLI,
 
             Self::LockfileMissing { .. }
             | Self::LockfileMismatch { .. }
@@ -209,6 +237,7 @@ impl WinesmithError {
             | Self::HttpRequest { .. }
             | Self::ArchiveExtract { .. }
             | Self::RunnerNotFound { .. }
+            | Self::PrefixProvision { .. }
             | Self::NotImplemented { .. } => exit_codes::RUNTIME,
         }
     }

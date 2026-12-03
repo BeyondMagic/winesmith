@@ -60,17 +60,17 @@ Each category and requirement below is ordered from most important first using t
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
-| 3.1 | Compute prefix directory path using hybrid scoping (shared named or spec-hashed prefixes under `$XDG_DATA_HOME/winesmith/prefixes`, or per-project isolated prefix); | Pending |
-| 3.2 | Acquire exclusive advisory file lock before creating or mutating a prefix; | Pending |
-| 3.3 | Initialize Wine or Proton prefix with configured architecture (`win64` or `win32`); | Pending |
-| 3.4 | Apply target Windows version (`win7`, `win10`, or `win11`) via `winecfg -v` and registry verification; | Pending |
-| 3.5 | Suppress Wine Mono, Wine Gecko, and GUI crash dialogs during prefix boot and execution; | Pending |
-| 3.6 | Persist prefix metadata (`runner`, `windows`, `arch`, installed recipes, completed hooks) in `winesmith-state.json`; | Pending |
-| 3.7 | Detect prefix configuration drift and reconcile idempotently on `setup`; | Pending |
-| 3.8 | Create configured Windows drive letter mounts under `dosdevices/`; | Pending |
-| 3.9 | Create configured host-to-prefix symlinks inside `drive_c`; | Pending |
-| 3.10 | Apply declarative DLL overrides (`WINEDLLOVERRIDES`) and registry entries; | Pending |
-| 3.11 | Remove managed prefix directories cleanly on `distclean` or `env rm`; | Pending |
+| 3.1 | Compute prefix directory path using hybrid scoping (shared named or spec-hashed prefixes under `$XDG_DATA_HOME/winesmith/prefixes`, or per-project isolated prefix); | Done |
+| 3.2 | Acquire exclusive advisory file lock before creating or mutating a prefix; | Done |
+| 3.3 | Initialize Wine or Proton prefix with configured architecture (`win64` or `win32`); | Done |
+| 3.4 | Apply target Windows version (`win7`, `win10`, or `win11`) via `winecfg -v` and registry verification; | Done |
+| 3.5 | Suppress Wine Mono, Wine Gecko, and GUI crash dialogs during prefix boot and execution; | Done |
+| 3.6 | Persist prefix metadata (`runner`, `windows`, `arch`, installed recipes, completed hooks) in `winesmith-state.json`; | Done |
+| 3.7 | Detect prefix configuration drift and reconcile idempotently on `setup`; | Done |
+| 3.8 | Create configured Windows drive letter mounts under `dosdevices/`; | Done |
+| 3.9 | Create configured host-to-prefix symlinks inside `drive_c`; | Done |
+| 3.10 | Apply declarative DLL overrides (`WINEDLLOVERRIDES`) and registry entries; | Done |
+| 3.11 | Remove managed prefix directories cleanly on `distclean` or `env rm`; | Done |
 
 ### 4. Command Execution, Headless Control and Path Translation
 
@@ -126,7 +126,7 @@ Each category and requirement below is ordered from most important first using t
 | 7.1 | Audit host tools, runners, prefix integrity, Windows registry version, mounts, and toolchains via `winesmith doctor`; | Pending |
 | 7.2 | Support `--json` structured output across all query subcommands (`env list`, `env inspect`, `runner list`, `runner detect`, `tasks`, `config`, `doctor`); | Pending |
 | 7.3 | Scaffold starter `winesmith.toml` templates (`dotnet`, `python`, `packaging`, `minimal`) via `winesmith init`; | Pending |
-| 7.4 | List, inspect, and prune managed prefixes and downloaded runners via `winesmith env` and `winesmith runner`; | Pending |
+| 7.4 | List, inspect, and prune managed prefixes and downloaded runners via `winesmith env` and `winesmith runner`; | Done |
 | 7.5 | Print effective merged configuration and resolved paths via `winesmith config`; | Done |
 | 7.6 | Control diagnostic verbosity via `--verbose`, `--quiet`, and `WINEDEBUG` passthrough; | Pending |
 
@@ -172,7 +172,7 @@ Each category and requirement below is ordered from most important first using t
 | :--- | :--- | :--- | :--- |
 | Phase 1 | Scaffold Rust crate, `LICENSE`, `COPYING.EXCEPTION`, CLI skeleton, and layered `winesmith.toml` / `winesmith.lock` parser with unit tests | None | Done |
 | Phase 2 | Implement Runner abstraction (`kron4ek` Wine 10 `staging-amd64-wow64` default, SHA-256 download cache, `system`, `proton` with `libraryfolders.vdf`, `ge-proton`) | Phase 1 | Done |
-| Phase 3 | Implement Prefix lifecycle (`win7`/`win10`/`win11`, `win64`/`win32`, file locks, Mono/Gecko/crash suppression, `winesmith-state.json`, mounts, symlinks) | Phase 1, Phase 2 | Pending |
+| Phase 3 | Implement Prefix lifecycle (`win7`/`win10`/`win11`, `win64`/`win32`, file locks, Mono/Gecko/crash suppression, `winesmith-state.json`, mounts, symlinks) | Phase 1, Phase 2 | Done |
 | Phase 4 | Implement Execution engine (per-invocation `.cmd` wrappers, headless/`xvfb`/`host` display, safe path translation, `wineserver` persistence, `exec`, `shell`) | Phase 2, Phase 3 | Pending |
 | Phase 5 | Implement Generic custom recipe engine plus built-in `.NET SDK`, `Python`, `Inno Setup`, and `NSIS` recipes and OS mismatch warnings | Phase 1, Phase 3, Phase 4 | Pending |
 | Phase 6 | Implement Hybrid Task Runner (`depends` DAG, Wine and Host steps, `forbid_running` guards, `--target` / `--all-targets` matrix, ad-hoc `exec`) | Phase 1, Phase 4, Phase 5 | Pending |
