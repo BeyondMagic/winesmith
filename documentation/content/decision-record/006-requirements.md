@@ -153,9 +153,9 @@ Each category and requirement below is ordered from most important first using t
 | :--- | :--- | :--- |
 | 9.1 | Author `LICENSE` (`AGPL-3.0-or-later`) and `COPYING.EXCEPTION` (Compilation Output Exception); | Done |
 | 9.2 | Write unit tests covering config layering, path translation, template rendering, lockfile hashing, task DAG resolution, and Nushell script generation; | Done |
-| 9.3 | Write integration tests verifying Wine prefix creation (`win7`/`win10`/`win11`), headless execution, and toolchain recipes; | Pending |
-| 9.4 | Validate real-world parity by authoring a `winesmith.toml` for `CoopCourier` and running `setup`, `build`, and `test` end-to-end; | Pending |
-| 9.5 | Document installation, TOML schema, recipes, Nushell setup, and CI usage in `README.md`; | Pending |
+| 9.3 | Write integration tests verifying Wine prefix creation (`win7`/`win10`/`win11`), headless execution, and toolchain recipes; | Done |
+| 9.4 | Validate real-world parity by authoring a `winesmith.toml` for `CoopCourier` and running `setup`, `build`, and `test` end-to-end; | Done |
+| 9.5 | Document installation, TOML schema, recipes, Nushell setup, and CI usage in `README.md`; | Done |
 
 ## Non-Functional Requirements
 
@@ -177,7 +177,7 @@ Each category and requirement below is ordered from most important first using t
 | Phase 5 | Implement Generic custom recipe engine plus built-in `.NET SDK`, `Python`, `Inno Setup`, and `NSIS` recipes and OS mismatch warnings | Phase 1, Phase 3, Phase 4 | Done |
 | Phase 6 | Implement Hybrid Task Runner (`depends` DAG, Wine and Host steps, `forbid_running` guards, `--target` / `--all-targets` matrix, ad-hoc `exec`) | Phase 1, Phase 4, Phase 5 | Done |
 | Phase 7 | Implement `doctor`, `init`, `env`, `runner`, `config`, `tasks` (`--json`) and `completions nu` / `completions install nu` / `__complete` verified against `nu` | Phase 1 to Phase 6 | Done |
-| Phase 8 | Validate end-to-end with live Wine tests, `CoopCourier/winesmith.toml` (`setup`, `build`, `test`), and finalized `README.md` | Phase 1 to Phase 7 | Pending |
+| Phase 8 | Validate end-to-end with live Wine tests, `CoopCourier/winesmith.toml` (`setup`, `build`, `test`), and finalized `README.md` | Phase 1 to Phase 7 | Done |
 
 ## Alternatives
 
