@@ -1,5 +1,8 @@
+pub mod completions;
+pub mod doctor;
 pub mod env;
 pub mod exec;
+pub mod init;
 pub mod run;
 pub mod runner;
 pub mod setup;
@@ -16,26 +19,19 @@ pub fn dispatch(cli: Cli) -> Result<()> {
     match cli.command {
         Command::Config(args) => run_config(cli.manifest_path, &args),
         Command::Tasks(args) => run_tasks(cli.manifest_path, &args),
-        Command::Init(_) => unimplemented_phase("init", "Phase 7"),
+        Command::Init(args) => init::run(&args, cli.quiet),
         Command::Setup(args) => {
             setup::run(cli.manifest_path.as_deref(), &args, cli.verbose, cli.quiet)
         }
         Command::Run(args) => run::run(cli.manifest_path.as_deref(), &args, cli.verbose, cli.quiet),
         Command::Exec(args) => exec::run(cli.manifest_path, &args, cli.verbose, cli.quiet),
         Command::Shell(args) => shell::run(cli.manifest_path, &args, cli.verbose, cli.quiet),
-        Command::Doctor(_) => unimplemented_phase("doctor", "Phase 7"),
+        Command::Doctor(args) => doctor::run(cli.manifest_path.as_deref(), &args, cli.quiet),
         Command::Env(args) => env::run(cli.manifest_path, &args, cli.quiet),
         Command::Runner(args) => runner::run(&args, cli.quiet),
-        Command::Completions(_) => unimplemented_phase("completions", "Phase 7"),
-        Command::Complete(_) => unimplemented_phase("__complete", "Phase 7"),
+        Command::Completions(args) => completions::run_completions(&args, cli.quiet),
+        Command::Complete(args) => completions::run_complete(cli.manifest_path.as_deref(), &args),
     }
-}
-
-fn unimplemented_phase(feature: &str, phase: &str) -> Result<()> {
-    Err(WinesmithError::NotImplemented {
-        feature: feature.to_string(),
-        phase: phase.to_string(),
-    })
 }
 
 fn run_config(manifest_path: Option<std::path::PathBuf>, args: &ConfigArgs) -> Result<()> {

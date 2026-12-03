@@ -137,12 +137,13 @@ fn missing_manifest_exits_with_code_2() {
 }
 
 #[test]
-fn unimplemented_phase_command_returns_exit_code_1_cleanly() {
-    let tmp = TempDir::new().unwrap();
+fn version_flag_outputs_package_version_and_short_flags_are_rejected() {
     winesmith_cmd()
-        .current_dir(tmp.path())
-        .arg("doctor")
+        .arg("--version")
         .assert()
-        .code(1)
-        .stderr(predicate::str::contains("not implemented yet"));
+        .success()
+        .stdout(predicate::str::contains("winesmith"));
+
+    winesmith_cmd().arg("-h").assert().failure();
+    winesmith_cmd().arg("-V").assert().failure();
 }

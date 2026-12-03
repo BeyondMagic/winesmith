@@ -1,3 +1,5 @@
+#[path = "unit/completions.rs"]
+mod completions;
 #[path = "unit/config_layering.rs"]
 mod config_layering;
 #[path = "unit/exec.rs"]

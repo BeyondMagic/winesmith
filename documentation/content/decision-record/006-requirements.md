@@ -123,12 +123,12 @@ Each category and requirement below is ordered from most important first using t
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
-| 7.1 | Audit host tools, runners, prefix integrity, Windows registry version, mounts, and toolchains via `winesmith doctor`; | Pending |
-| 7.2 | Support `--json` structured output across all query subcommands (`env list`, `env inspect`, `runner list`, `runner detect`, `tasks`, `config`, `doctor`); | Pending |
-| 7.3 | Scaffold starter `winesmith.toml` templates (`dotnet`, `python`, `packaging`, `minimal`) via `winesmith init`; | Pending |
+| 7.1 | Audit host tools, runners, prefix integrity, Windows registry version, mounts, and toolchains via `winesmith doctor`; | Done |
+| 7.2 | Support `--json` structured output across all query subcommands (`env list`, `env inspect`, `runner list`, `runner detect`, `tasks`, `config`, `doctor`); | Done |
+| 7.3 | Scaffold starter `winesmith.toml` templates (`dotnet`, `python`, `packaging`, `minimal`) via `winesmith init`; | Done |
 | 7.4 | List, inspect, and prune managed prefixes and downloaded runners via `winesmith env` and `winesmith runner`; | Done |
 | 7.5 | Print effective merged configuration and resolved paths via `winesmith config`; | Done |
-| 7.6 | Control diagnostic verbosity via `--verbose`, `--quiet`, and `WINEDEBUG` passthrough; | Pending |
+| 7.6 | Control diagnostic verbosity via `--verbose`, `--quiet`, and `WINEDEBUG` passthrough; | Done |
 
 ### 8. Nushell Completions and Structured Shell Integration
 
@@ -136,14 +136,14 @@ Each category and requirement below is ordered from most important first using t
 
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
-| 8.1 | Generate complete Nushell integration script via `winesmith completions nu`; | Pending |
-| 8.2 | Emit `extern --strict` signatures with flag descriptions and enum completions for all fixed-flag subcommands; | Pending |
-| 8.3 | Annotate query subcommands (`env list`, `env inspect`, `runner list`, `runner detect`, `tasks`, `config`, `doctor`) with `@structured [--json] { from json }`; | Pending |
-| 8.4 | Emit `def --wrapped` wrappers for `winesmith exec` and `winesmith run` to forward arbitrary Windows flags, `--` operands, and `key=val` overrides; | Pending |
-| 8.5 | Expose hidden fast `winesmith __complete <kind>` subcommand returning JSON `{value, description}` candidate lists; | Pending |
-| 8.6 | Bind dynamic Nushell custom completers for project tasks, task variables, targets, managed prefixes, installed runners, and built-in toolchains; | Pending |
-| 8.7 | Install generated script into Nushell user autoload directory (`~/.config/nushell/autoload/winesmith.nu`) via `winesmith completions install nu`; | Pending |
-| 8.8 | Validate generated Nushell script syntax and completer parsing against `nu` in automated tests; | Pending |
+| 8.1 | Generate complete Nushell integration script via `winesmith completions nu`; | Done |
+| 8.2 | Emit `extern --strict` signatures with flag descriptions and enum completions for all fixed-flag subcommands; | Done |
+| 8.3 | Annotate query subcommands (`env list`, `env inspect`, `runner list`, `runner detect`, `tasks`, `config`, `doctor`) with `@structured [--json] { from json }`; | Done |
+| 8.4 | Emit `def --wrapped` wrappers for `winesmith exec` and `winesmith run` to forward arbitrary Windows flags, `--` operands, and `key=val` overrides; | Done |
+| 8.5 | Expose hidden fast `winesmith __complete <kind>` subcommand returning JSON `{value, description}` candidate lists; | Done |
+| 8.6 | Bind dynamic Nushell custom completers for project tasks, task variables, targets, managed prefixes, installed runners, and built-in toolchains; | Done |
+| 8.7 | Install generated script into Nushell user autoload directory (`~/.config/nushell/autoload/winesmith.nu`) via `winesmith completions install nu`; | Done |
+| 8.8 | Validate generated Nushell script syntax and completer parsing against `nu` in automated tests; | Done |
 
 ### 9. Licensing, Packaging and End-to-End Validation
 
@@ -152,7 +152,7 @@ Each category and requirement below is ordered from most important first using t
 | ID | Requirement | Status |
 | :--- | :--- | :--- |
 | 9.1 | Author `LICENSE` (`AGPL-3.0-or-later`) and `COPYING.EXCEPTION` (Compilation Output Exception); | Done |
-| 9.2 | Write unit tests covering config layering, path translation, template rendering, lockfile hashing, task DAG resolution, and Nushell script generation; | Pending |
+| 9.2 | Write unit tests covering config layering, path translation, template rendering, lockfile hashing, task DAG resolution, and Nushell script generation; | Done |
 | 9.3 | Write integration tests verifying Wine prefix creation (`win7`/`win10`/`win11`), headless execution, and toolchain recipes; | Pending |
 | 9.4 | Validate real-world parity by authoring a `winesmith.toml` for `CoopCourier` and running `setup`, `build`, and `test` end-to-end; | Pending |
 | 9.5 | Document installation, TOML schema, recipes, Nushell setup, and CI usage in `README.md`; | Pending |
@@ -176,7 +176,7 @@ Each category and requirement below is ordered from most important first using t
 | Phase 4 | Implement Execution engine (per-invocation `.cmd` wrappers, headless/`xvfb`/`host` display, safe path translation, `wineserver` persistence, `exec`, `shell`) | Phase 2, Phase 3 | Done |
 | Phase 5 | Implement Generic custom recipe engine plus built-in `.NET SDK`, `Python`, `Inno Setup`, and `NSIS` recipes and OS mismatch warnings | Phase 1, Phase 3, Phase 4 | Done |
 | Phase 6 | Implement Hybrid Task Runner (`depends` DAG, Wine and Host steps, `forbid_running` guards, `--target` / `--all-targets` matrix, ad-hoc `exec`) | Phase 1, Phase 4, Phase 5 | Done |
-| Phase 7 | Implement `doctor`, `init`, `env`, `runner`, `config`, `tasks` (`--json`) and `completions nu` / `completions install nu` / `__complete` verified against `nu` | Phase 1 to Phase 6 | Pending |
+| Phase 7 | Implement `doctor`, `init`, `env`, `runner`, `config`, `tasks` (`--json`) and `completions nu` / `completions install nu` / `__complete` verified against `nu` | Phase 1 to Phase 6 | Done |
 | Phase 8 | Validate end-to-end with live Wine tests, `CoopCourier/winesmith.toml` (`setup`, `build`, `test`), and finalized `README.md` | Phase 1 to Phase 7 | Pending |
 
 ## Alternatives

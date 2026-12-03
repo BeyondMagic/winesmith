@@ -2,6 +2,8 @@
 mod cli_phase1;
 #[path = "integration/exec_engine.rs"]
 mod exec_engine;
+#[path = "integration/phase7.rs"]
+mod phase7;
 #[path = "integration/prefix_lifecycle.rs"]
 mod prefix_lifecycle;
 #[path = "integration/recipes.rs"]

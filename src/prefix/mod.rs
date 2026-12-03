@@ -719,7 +719,17 @@ pub fn expected_runner_id(kind: RunnerKind, version: Option<&str>, path: Option<
         RunnerKind::Kron4ek => crate::runner::kron4ek::Kron4ekSpec::parse(version)
             .map_or_else(|_| "kron4ek-default".to_string(), |s| s.runner_id()),
         RunnerKind::System => match path {
-            Some(p) => format!("wine-{}", sanitize_name(&p.display().to_string())),
+            Some(p) => {
+                let sanitized = p
+                    .display()
+                    .to_string()
+                    .chars()
+                    .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+                    .collect::<String>()
+                    .trim_matches('-')
+                    .to_string();
+                format!("wine-{sanitized}")
+            }
             None => "system".to_string(),
         },
         RunnerKind::Proton => format!("proton-{}", sanitize_name(version.unwrap_or("auto"))),
