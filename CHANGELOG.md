@@ -19,4 +19,4 @@ The items below record initial repository setup and all completed milestones:
 - Added the hybrid task runner (`depends` sorting, `/proc` regex `forbid_running` guards, Wine/Host steps, `KEY=VALUE` overrides, host-only runtime skipping, fail-fast `--all-targets`) and strict long-flags-only CLI parsing.
 - Added `winesmith init` templates, `winesmith doctor` JSON audits, and Nushell `0.117+` completions (`completions nu`, `completions install nu`, and `__complete`) checked against live `nu`.
 - Added ignored live-Wine end-to-end tests in `tests/e2e/live_wine.rs`, finished `README.md`, and migrated `CoopCourier` onto `winesmith.toml` and `winesmith.lock`.
-- Synced `labels.css`, `tables.css` (`.md-grid` at `72rem`), pill labels and legends across Decision and Feature Records, and the CI template revision sync check from upstream `template`.
+- Synced `labels.css`, `tables.css` (`.md-grid` at `72rem`), status/type/requirement pill labels and legends across Decision and Feature Records, and the CI template revision sync check from upstream `template`.

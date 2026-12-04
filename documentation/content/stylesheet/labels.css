@@ -85,4 +85,21 @@
 			color: #312E81;
 		}
 	}
+
+	&.requirement {
+		&.pending {
+			background: #E2E8F0;
+			color: #1E293B;
+		}
+
+		&.in-development {
+			background: #FEF3C7;
+			color: #78350F;
+		}
+
+		&.done {
+			background: #BBF7D0;
+			color: #14532D;
+		}
+	}
 }
