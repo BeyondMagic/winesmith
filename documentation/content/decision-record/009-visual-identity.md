@@ -2,10 +2,12 @@
 icon: lucide/palette
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 009: Visual Identity and UI Design System
 
-- **Type:** Design
-- **Status:** Rejected
+- **Type:** <span class="label type design">Design</span>
+- **Status:** <span class="label status rejected">Rejected</span>
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
 - **Question:** Does `winesmith` require a visual identity, logo lockup, color palette, and UI design system?

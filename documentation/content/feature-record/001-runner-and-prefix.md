@@ -2,9 +2,11 @@
 icon: lucide/box
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 001: Runner and Prefix Management
 
-- **Status:** Developed
+- **Status:** <span class="label status developed">Developed</span>
 - **Date:** 2026-12-02
 - **Author(s):** João V. Farias
 - **Traces to:** [ADR-006 Categories 2 and 3](../decision-record/006-requirements.md)

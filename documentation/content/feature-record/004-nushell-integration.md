@@ -2,9 +2,11 @@
 icon: lucide/terminal
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 004: Nushell Integration
 
-- **Status:** Developed
+- **Status:** <span class="label status developed">Developed</span>
 - **Date:** 2026-12-02
 - **Author(s):** João V. Farias
 - **Traces to:** [ADR-006 Category 8](../decision-record/006-requirements.md) and [ADR-010](../decision-record/010-ux-paradigm.md)

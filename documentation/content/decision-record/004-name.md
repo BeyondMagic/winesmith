@@ -2,10 +2,12 @@
 icon: lucide/tag
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 004: Project Name
 
-- **Type:** Product
-- **Status:** Accepted
+- **Type:** <span class="label type product">Product</span>
+- **Status:** <span class="label status accepted">Accepted</span>
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
 - **Question:** What name and identifier represent the project across repositories, packages, and CLI commands?

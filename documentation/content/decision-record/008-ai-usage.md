@@ -2,10 +2,12 @@
 icon: lucide/bot
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 008: AI Usage Policy
 
-- **Type:** Social
-- **Status:** Accepted
+- **Type:** <span class="label type social">Social</span>
+- **Status:** <span class="label status accepted">Accepted</span>
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
 - **Question:** Under what conditions may generative AI tools and coding agents contribute to this repository?

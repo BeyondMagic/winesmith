@@ -2,6 +2,8 @@
 icon: lucide/layers
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # Feature List
 
 Subsystem specifications, interaction flows, configuration schemas, and technical constraints for `winesmith` are documented here.
@@ -18,21 +20,21 @@ The flow diagram below traces how CLI invocations pass from setup or ad-hoc entr
 
 The table below tracks each feature specification and its implementation state:
 
-| ID  | Date       | Feature                                                       | Status        |
-| :-- | :--------- | :------------------------------------------------------------ | :------------ |
-| 000 | 2026-10-18 | [Template](000-template.md)                                   | **Accepted**  |
-| 001 | 2026-12-02 | [Runner and Prefix Management](001-runner-and-prefix.md)      | **Developed** |
-| 002 | 2026-12-02 | [Toolchain Recipes and Lockfile](002-toolchain-recipes.md)    | **Developed** |
-| 003 | 2026-12-02 | [Hybrid Task Runner and Execution](003-hybrid-task-runner.md) | **Developed** |
-| 004 | 2026-12-02 | [Nushell Integration](004-nushell-integration.md)             | **Developed** |
+| ID  | Date       | Feature                                                       | Status                                              |
+| :-- | :--------- | :------------------------------------------------------------ | :-------------------------------------------------- |
+| 000 | 2026-10-18 | [Template](000-template.md)                                   | <span class="label status accepted">Accepted</span>   |
+| 001 | 2026-12-02 | [Runner and Prefix Management](001-runner-and-prefix.md)      | <span class="label status developed">Developed</span> |
+| 002 | 2026-12-02 | [Toolchain Recipes and Lockfile](002-toolchain-recipes.md)    | <span class="label status developed">Developed</span> |
+| 003 | 2026-12-02 | [Hybrid Task Runner and Execution](003-hybrid-task-runner.md) | <span class="label status developed">Developed</span> |
+| 004 | 2026-12-02 | [Nushell Integration](004-nushell-integration.md)             | <span class="label status developed">Developed</span> |
 
-## Status definitions
+## Legend
 
 Feature records advance through six lifecycle states:
 
-- `Planned` identifies an unedited template copy before project details are authored.
-- `Proposed` indicates a draft feature specification awaiting approval.
-- `Accepted` marks an approved specification scheduled or under active implementation.
-- `Developed` marks a feature that is implemented, tested, and active in the CLI.
-- `Rejected` identifies a proposed capability that was excluded from scope.
-- `Deprecated` marks an older feature replaced by newer behavior.
+- <span class="label status planned">Planned</span> identifies an unedited template copy before project details are authored.
+- <span class="label status proposed">Proposed</span> indicates a draft feature specification awaiting approval.
+- <span class="label status accepted">Accepted</span> marks an approved specification scheduled or under active implementation.
+- <span class="label status developed">Developed</span> marks a feature that is implemented, tested, and active in the CLI.
+- <span class="label status rejected">Rejected</span> identifies a proposed capability that was excluded from scope.
+- <span class="label status deprecated">Deprecated</span> marks an older feature replaced by newer behavior.

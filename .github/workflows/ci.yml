@@ -25,6 +25,18 @@ jobs:
         with:
           python-version: '3.x'
       - run: pip install zensical zensical-glossary
+      - name: Verify template revision sync
+        run: |
+          python3 - <<'EOF'
+          import json, sys, tomllib
+          manifest = json.load(open(".template.json"))
+          config = tomllib.load(open("documentation/zensical.toml", "rb"))
+          rev = config.get("project", {}).get("extra", {}).get("revision")
+          if rev != manifest["version"]:
+              print(f"Revision mismatch: zensical.toml ({rev}) != .template.json ({manifest['version']})", file=sys.stderr)
+              sys.exit(1)
+          print(f"Template revision synced: {rev}")
+          EOF
       - name: Generate metrics snippets
         run: python3 .github/scripts/update_metrics.py
         env:

@@ -2,10 +2,12 @@
 icon: lucide/network
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 007: Architecture
 
-- **Type:** Architecture
-- **Status:** Accepted
+- **Type:** <span class="label type architecture">Architecture</span>
+- **Status:** <span class="label status accepted">Accepted</span>
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
 - **Question:** How is `winesmith` structured across Rust modules, external system boundaries, configuration layers, and diagrams?

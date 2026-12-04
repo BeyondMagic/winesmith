@@ -2,10 +2,12 @@
 icon: lucide/lightbulb
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 001: Project Idea and Scope
 
-- **Type:** Product
-- **Status:** Accepted
+- **Type:** <span class="label type product">Product</span>
+- **Status:** <span class="label status accepted">Accepted</span>
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
 - **Question:** What problem does this project solve, for whom, and what is explicitly in or out of scope?

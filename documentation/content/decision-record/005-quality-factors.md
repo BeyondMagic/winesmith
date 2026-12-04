@@ -2,10 +2,12 @@
 icon: lucide/gauge
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 005: Quality Factors
 
-- **Type:** Architecture
-- **Status:** Accepted
+- **Type:** <span class="label type architecture">Architecture</span>
+- **Status:** <span class="label status accepted">Accepted</span>
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
 - **Question:** Which software quality attributes take priority when making architectural and implementation trade-offs?

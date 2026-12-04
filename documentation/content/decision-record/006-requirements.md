@@ -2,10 +2,12 @@
 icon: lucide/list-checks
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 006: Requirements
 
-- **Type:** Product
-- **Status:** Accepted
+- **Type:** <span class="label type product">Product</span>
+- **Status:** <span class="label status accepted">Accepted</span>
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
 - **Question:** What functional and non-functional requirements MUST the system satisfy, in what priority order, and with what dependencies?

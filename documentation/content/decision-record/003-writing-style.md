@@ -2,10 +2,12 @@
 icon: lucide/pen-tool
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 003: Writing Style
 
-- **Type:** Social
-- **Status:** Accepted
+- **Type:** <span class="label type social">Social</span>
+- **Status:** <span class="label status accepted">Accepted</span>
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
 - **Question:** Who reads this documentation, and what style rules govern all committed text?

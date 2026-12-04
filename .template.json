@@ -3,7 +3,7 @@
   "name": "template",
   "version": "0.1.0",
   "upstream": "https://github.com/BeyondMagic/template",
-  "updated_at": "2026-10-23",
+  "updated_at": "2026-12-04",
   "managed_paths": [
     ".agents/skills/grill-me/",
     ".agents/skills/humanizer/",
@@ -17,6 +17,8 @@
     "documentation/zensical.toml",
     "documentation/snippets/",
     "documentation/content/stylesheet/typography.css",
+    "documentation/content/stylesheet/labels.css",
+    "documentation/content/stylesheet/tables.css",
     "documentation/content/decision-record/000-template.md",
     "documentation/content/feature-record/000-template.md",
     "tests/",

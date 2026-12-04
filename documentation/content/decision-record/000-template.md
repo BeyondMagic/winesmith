@@ -6,8 +6,8 @@ icon: lucide/file-plus
 
 # 000: Decision Record Template
 
-- **Type:** <span class="md-typeset-planned">Architecture | Social | Design | Product | Security | Operational | Strategy</span>
-- **Status:** <span class="md-typeset-planned">Planned | Proposed | Accepted | Rejected | Deprecated</span>
+- **Type:** <span class="label type architecture">Architecture</span> <span class="label type social">Social</span> <span class="label type design">Design</span> <span class="label type product">Product</span> <span class="label type security">Security</span> <span class="label type operational">Operational</span> <span class="label type strategy">Strategy</span>
+- **Status:** <span class="label status planned">Planned</span> <span class="label status proposed">Proposed</span> <span class="label status accepted">Accepted</span> <span class="label status rejected">Rejected</span> <span class="label status deprecated">Deprecated</span>
 - **Date:** <span class="md-typeset-planned">YYYY-MM-DD</span>
 - **Author(s) / Deciders:** <span class="md-typeset-planned">People responsible for writing and approving the decision</span>
 - **Question:** <span class="md-typeset-planned">The core question this decision record answers</span>

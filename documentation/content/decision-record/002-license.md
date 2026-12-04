@@ -2,10 +2,12 @@
 icon: lucide/scale
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 002: License Selection
 
-- **Type:** Strategy
-- **Status:** Accepted
+- **Type:** <span class="label type strategy">Strategy</span>
+- **Status:** <span class="label status accepted">Accepted</span>
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
 - **Question:** Under what license terms are the source code, documentation, and build outputs governed?

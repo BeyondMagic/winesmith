@@ -2,10 +2,12 @@
 icon: lucide/workflow
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 010: UX Paradigm and Interaction Flows
 
-- **Type:** Design
-- **Status:** Accepted
+- **Type:** <span class="label type design">Design</span>
+- **Status:** <span class="label status accepted">Accepted</span>
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
 - **Question:** What CLI and shell interaction model governs workflows, feedback, and error handling in `winesmith`?

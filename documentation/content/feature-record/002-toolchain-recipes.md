@@ -2,9 +2,11 @@
 icon: lucide/package
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 002: Toolchain Recipes and Lockfile
 
-- **Status:** Developed
+- **Status:** <span class="label status developed">Developed</span>
 - **Date:** 2026-12-02
 - **Author(s):** João V. Farias
 - **Traces to:** [ADR-006 Categories 1 and 5](../decision-record/006-requirements.md)

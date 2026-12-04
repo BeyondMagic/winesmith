@@ -2,9 +2,11 @@
 icon: lucide/play
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 003: Hybrid Task Runner and Execution
 
-- **Status:** Developed
+- **Status:** <span class="label status developed">Developed</span>
 - **Date:** 2026-12-02
 - **Author(s):** João V. Farias
 - **Traces to:** [ADR-006 Categories 4 and 6](../decision-record/006-requirements.md)

@@ -2,10 +2,12 @@
 icon: lucide/flask-conical
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 011: Testing Strategy
 
-- **Type:** Operational
-- **Status:** Accepted
+- **Type:** <span class="label type operational">Operational</span>
+- **Status:** <span class="label status accepted">Accepted</span>
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
 - **Question:** How are tests organized across unit, integration, and end-to-end boundaries, and what gates apply to changes?

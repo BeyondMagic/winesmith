@@ -2,10 +2,12 @@
 icon: lucide/git-merge
 ---
 
+<!-- markdownlint-disable MD033 -->
+
 # 012: CI/CD and Tooling
 
-- **Type:** Operational
-- **Status:** Accepted
+- **Type:** <span class="label type operational">Operational</span>
+- **Status:** <span class="label status accepted">Accepted</span>
 - **Date:** 2026-12-02
 - **Author(s) / Deciders:** João V. Farias
 - **Question:** What formatting tools, static analysis gates, CI workflows, and release pipelines enforce repository standards?

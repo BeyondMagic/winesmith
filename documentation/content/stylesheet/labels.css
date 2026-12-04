@@ -1,0 +1,88 @@
+/*
+ * Drawing Sheet status and type pills.
+ * Managed by the template; uses fallbacks when Drawing Sheet tokens are absent.
+ */
+
+.label {
+	display: inline-block;
+	vertical-align: middle;
+	font-family: var(--font-body, var(--md-text-font, "Inter", sans-serif));
+	font-size: var(--t-label, 11.5px);
+	line-height: 1.2;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+	white-space: nowrap;
+	border-radius: var(--radius, 2px);
+	padding: 6px 10px;
+	margin: 2px 2px 2px 0;
+
+	&.status {
+		&.planned {
+			background: #E2E8F0;
+			color: #1E293B;
+		}
+
+		&.proposed {
+			background: #F2F2F2;
+			color: #212121;
+		}
+
+		&.accepted {
+			background: #BBF7D0;
+			color: #14532D;
+		}
+
+		&.developed {
+			background: #BFDBFE;
+			color: #1E3A8A;
+		}
+
+		&.rejected {
+			background: #FECACA;
+			color: #7F1D1D;
+		}
+
+		&.deprecated {
+			background: #DDD6FE;
+			color: #4C1D95;
+		}
+	}
+
+	&.type {
+		&.architecture {
+			background: #CFFAFE;
+			color: #164E63;
+		}
+
+		&.social {
+			background: #FCE7F3;
+			color: #831843;
+		}
+
+		&.design {
+			background: #FAE8FF;
+			color: #701A75;
+		}
+
+		&.product {
+			background: #CCFBF1;
+			color: #134E4A;
+		}
+
+		&.security {
+			background: #FFE4E6;
+			color: #881337;
+		}
+
+		&.operational {
+			background: #FFEDD5;
+			color: #7C2D12;
+		}
+
+		&.strategy {
+			background: #E0E7FF;
+			color: #312E81;
+		}
+	}
+}

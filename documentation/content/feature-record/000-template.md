@@ -6,7 +6,7 @@ icon: lucide/file-plus
 
 # 000: Feature Record Template
 
-- **Status:** <span class="md-typeset-planned">Proposed</span>
+- **Status:** <span class="label status planned">Planned</span> <span class="label status proposed">Proposed</span> <span class="label status accepted">Accepted</span> <span class="label status developed">Developed</span> <span class="label status rejected">Rejected</span> <span class="label status deprecated">Deprecated</span>
 - **Date:** <span class="md-typeset-planned">YYYY-MM-DD</span>
 - **Author(s):** <span class="md-typeset-planned">List of people who proposed or designed the feature</span>
 
