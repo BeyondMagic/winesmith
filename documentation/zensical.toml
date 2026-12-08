@@ -56,8 +56,8 @@ generator = false
 revision = "0.1.0"
 
 [project.theme]
-# logo = "assets/logo.svg"
-# favicon = "assets/logo.svg"
+logo = "assets/logo.svg"
+favicon = "assets/favicon.svg"
 language = "en"
 features = [
   "announce.dismiss",
