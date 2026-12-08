@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use crate::cli::ShellArgs;
 use crate::commands::exec::{RuntimeOptions, prepare_runtime};
 use crate::config::CliOverrides;
+use crate::easter::{InteractiveSurface, maybe_emit_interactive};
 use crate::error::Result;
 use crate::exec::{ExecOptions, WineCommandBody, run_in_wine};
 
@@ -43,5 +44,6 @@ pub fn run(
         quiet,
     };
 
+    maybe_emit_interactive(InteractiveSurface::Shell, quiet);
     run_in_wine(&exec_opts, &WineCommandBody::InteractiveShell { title })
 }

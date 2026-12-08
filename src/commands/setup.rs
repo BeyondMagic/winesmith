@@ -4,6 +4,7 @@ use crate::cli::SetupArgs;
 use crate::commands::exec::{collect_custom_prefix_tweaks, render_config_symlinks};
 use crate::config::lockfile::Lockfile;
 use crate::config::{CliOverrides, LoadOptions, load};
+use crate::easter::{InteractiveSurface, maybe_emit_interactive};
 use crate::error::Result;
 use crate::prefix::{PrefixManager, ProvisionRequest};
 use crate::recipe::{RecipeContext, RecipeEndpoints, provision_all};
@@ -115,5 +116,6 @@ pub fn run(
         }
     }
 
+    maybe_emit_interactive(InteractiveSurface::Setup, quiet);
     Ok(())
 }

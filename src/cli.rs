@@ -31,6 +31,14 @@ pub struct Cli {
     pub command: Command,
 }
 
+/// Outcome of strict CLI argument parsing, separating immediate exits from runnable commands.
+#[derive(Debug)]
+pub enum ParseOutcome {
+    Command(Cli),
+    VersionRequested,
+    ErrorReported(u8),
+}
+
 impl Cli {
     /// Builds the `clap::Command` tree with strict long-flags-only enforcement (no single-dash flags).
     pub fn build_command() -> clap::Command {
@@ -57,6 +65,29 @@ impl Cli {
         Self::from_arg_matches(&matches).unwrap_or_else(|err| err.exit())
     }
 
+    /// Parses process arguments while routing `--version` and nostalgic `--win` hints cleanly.
+    pub fn parse_strict_outcome() -> ParseOutcome {
+        let quiet_requested = args_before_double_dash_has_quiet(std::env::args_os());
+        match Self::build_command().try_get_matches() {
+            Ok(matches) => {
+                let cli = Self::from_arg_matches(&matches).unwrap_or_else(|err| err.exit());
+                ParseOutcome::Command(cli)
+            }
+            Err(err) if err.kind() == clap::error::ErrorKind::DisplayVersion => {
+                ParseOutcome::VersionRequested
+            }
+            Err(err) => {
+                let nostalgic = extract_nostalgic_win_from_clap(&err);
+                let code = u8::try_from(err.exit_code()).unwrap_or(2);
+                let _ = err.print();
+                if let Some(val) = nostalgic {
+                    crate::easter::maybe_emit_nostalgic_hint(&val, quiet_requested);
+                }
+                ParseOutcome::ErrorReported(code)
+            }
+        }
+    }
+
     /// Parses explicit arguments using the long-flags-only command tree (for tests).
     pub fn try_parse_strict<I, T>(itr: I) -> std::result::Result<Self, clap::Error>
     where
@@ -65,6 +96,43 @@ impl Cli {
     {
         let matches = Self::build_command().try_get_matches_from(itr)?;
         Self::from_arg_matches(&matches)
+    }
+}
+
+fn args_before_double_dash_has_quiet<I, T>(args: I) -> bool
+where
+    I: IntoIterator<Item = T>,
+    T: Into<std::ffi::OsString>,
+{
+    for arg in args {
+        let os = arg.into();
+        if os == "--" {
+            break;
+        }
+        if os == "--quiet" {
+            return true;
+        }
+    }
+    false
+}
+
+/// Extracts an invalid `--win` value from a `clap::Error` when present.
+pub fn extract_nostalgic_win_from_clap(err: &clap::Error) -> Option<String> {
+    use clap::error::{ContextKind, ContextValue, ErrorKind};
+
+    if err.kind() != ErrorKind::InvalidValue {
+        return None;
+    }
+    let is_win_arg = matches!(
+        err.get(ContextKind::InvalidArg),
+        Some(ContextValue::String(arg)) if arg == "--win" || arg.starts_with("--win ")
+    );
+    if !is_win_arg {
+        return None;
+    }
+    match err.get(ContextKind::InvalidValue) {
+        Some(ContextValue::String(val)) => Some(val.clone()),
+        _ => None,
     }
 }
 
@@ -112,6 +180,18 @@ pub enum Command {
     /// Internal fast JSON completion provider for Nushell custom completers
     #[command(name = "__complete", hide = true)]
     Complete(CompleteArgs),
+
+    /// Hidden cellar tasting note
+    #[command(hide = true)]
+    Vintage,
+
+    /// Hidden celebratory toast
+    #[command(hide = true)]
+    Toast,
+
+    /// Hidden forge motto
+    #[command(hide = true)]
+    Anvil,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]

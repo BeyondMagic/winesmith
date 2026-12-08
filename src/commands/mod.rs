@@ -12,6 +12,7 @@ use serde::Serialize;
 
 use crate::cli::{Cli, Command, ConfigArgs, TasksArgs};
 use crate::config::{CliOverrides, LoadOptions, load};
+use crate::easter::{self, SecretCommand};
 use crate::error::{Result, WinesmithError};
 
 /// Dispatches the parsed CLI command to its handler.
@@ -31,6 +32,9 @@ pub fn dispatch(cli: Cli) -> Result<()> {
         Command::Runner(args) => runner::run(&args, cli.quiet),
         Command::Completions(args) => completions::run_completions(&args, cli.quiet),
         Command::Complete(args) => completions::run_complete(cli.manifest_path.as_deref(), &args),
+        Command::Vintage => easter::run_secret(SecretCommand::Vintage),
+        Command::Toast => easter::run_secret(SecretCommand::Toast),
+        Command::Anvil => easter::run_secret(SecretCommand::Anvil),
     }
 }
 

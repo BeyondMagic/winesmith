@@ -7,6 +7,7 @@ use crate::commands::exec::{collect_custom_prefix_tweaks, render_config_symlinks
 use crate::config::lockfile::Lockfile;
 use crate::config::schema::{DisplayMode, ResolvedConfig, RunnerKind};
 use crate::config::{CliOverrides, LoadOptions, load};
+use crate::easter::{InteractiveSurface, maybe_emit_interactive};
 use crate::error::{Result, WinesmithError};
 use crate::prefix::init::read_registered_windows_version;
 use crate::prefix::state::{DesiredPrefixSpec, PrefixState};
@@ -66,6 +67,7 @@ pub fn run(manifest_path: Option<&Path>, args: &DoctorArgs, quiet: bool) -> Resu
         println!("{json}");
     } else if !quiet {
         print_human_report(&report);
+        maybe_emit_interactive(InteractiveSurface::Doctor, quiet);
     }
 
     if report.ok {

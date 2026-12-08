@@ -4,6 +4,7 @@ use std::path::Path;
 
 use crate::cli::{InitArgs, InitTemplate};
 use crate::config::{LOCAL_MANIFEST_FILENAME, MANIFEST_FILENAME};
+use crate::easter::{InteractiveSurface, maybe_emit_interactive};
 use crate::error::{Result, WinesmithError};
 
 /// Executes `winesmith init [--template minimal|dotnet|python|packaging] [--force]`.
@@ -14,7 +15,9 @@ pub fn run(args: &InitArgs, quiet: bool) -> Result<()> {
         source,
     })?;
 
-    init_in_dir(&cwd, args, quiet)
+    init_in_dir(&cwd, args, quiet)?;
+    maybe_emit_interactive(InteractiveSurface::Init, quiet);
+    Ok(())
 }
 
 /// Scaffolds `winesmith.toml` inside `dir` and updates `.gitignore` if present.
