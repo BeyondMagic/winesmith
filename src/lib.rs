@@ -8,3 +8,4 @@ pub mod prefix;
 pub mod recipe;
 pub mod runner;
 pub mod tasks;
+pub mod term;
