@@ -2,6 +2,8 @@
 mod completions;
 #[path = "unit/config_layering.rs"]
 mod config_layering;
+#[path = "unit/easter.rs"]
+mod easter;
 #[path = "unit/exec.rs"]
 mod exec;
 #[path = "unit/lockfile.rs"]

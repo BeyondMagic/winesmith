@@ -1,5 +1,7 @@
 #[path = "integration/cli_phase1.rs"]
 mod cli_phase1;
+#[path = "integration/easter.rs"]
+mod easter;
 #[path = "integration/exec_engine.rs"]
 mod exec_engine;
 #[path = "integration/phase7.rs"]
